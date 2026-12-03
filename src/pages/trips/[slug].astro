@@ -1,0 +1,277 @@
+---
+import Base from '../../layouts/Base.astro';
+import RouteMap from '../../components/RouteMap.astro';
+import TripLine from '../../components/TripLine.astro';
+import TripCard from '../../components/TripCard.astro';
+import { trips, img, styleName, type Trip } from '../../data/trips';
+import { business, wa, baht, usd } from '../../data/site';
+
+export function getStaticPaths() {
+  return trips.map((t) => ({ params: { slug: t.slug }, props: { trip: t } }));
+}
+const { trip: t } = Astro.props as { trip: Trip };
+const isCustom = t.kind === 'custom';
+const hasRoute = !isCustom && t.waypoints.length > 1;
+const totalKm = t.itinerary.reduce((s, d) => s + (d.km || 0), 0);
+const nights = t.waypoints.filter((w) => w.overnight).map((w) => w.name);
+const related = trips
+  .filter((x) => x.slug !== t.slug && x.kind !== 'custom' && (x.style === t.style || x.base === t.base))
+  .sort((a, b) => Math.abs(a.days - t.days) - Math.abs(b.days - t.days))
+  .slice(0, 3);
+const desc = `${t.name}: ${t.tagline}`.slice(0, 158);
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'TouristTrip',
+  name: t.name,
+  description: t.tagline,
+  touristType: styleName[t.style] + ' riders',
+  itinerary: t.waypoints.length ? { '@type': 'ItemList', itemListElement: t.waypoints.filter((w, i, a) => a.findIndex((x) => x.name === w.name) === i).map((w, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Place', name: w.name, geo: { '@type': 'GeoCoordinates', latitude: w.lat, longitude: w.lng } } })) } : undefined,
+  offers: t.priceThb ? { '@type': 'Offer', price: t.priceThb, priceCurrency: 'THB', url: `https://goldentrianglemotorcycle.com/trips/${t.slug}/` } : undefined,
+  provider: { '@type': 'TravelAgency', name: business.name },
+};
+const waText = `Hi Eak, I'm interested in ${t.name}.`;
+---
+<Base title={`${t.name}${t.days > 1 ? ` · ${t.days} days` : ''} | The Golden Triangle`} description={desc} image={t.hero ? img(t.hero, 1200) : undefined} jsonld={ld}>
+  <section class="hero" data-plx-ref>
+    <div class="hero-img" data-speed="-0.3"><img src={img(t.hero, 2000)} alt="" fetchpriority="high" /></div>
+    <div class="hero-shade"></div>
+    <div class="wrap hero-in">
+      <p class="mono crumbs"><a href="/trips/">All trips</a> / {styleName[t.style]} / {t.base}</p>
+      {t.tags.length > 0 && <p class="mono tags">{t.tags.map((x) => <span>{x}</span>)}</p>}
+      <h1 class="display hero-h" data-speed="0.12">{t.name}</h1>
+      <p class="hero-tag">{t.tagline}</p>
+    </div>
+  </section>
+
+  <section class="facts">
+    <div class="wrap facts-in">
+      <TripLine trip={t} />
+      <div class="price">
+        {t.priceThb ? <><p class="mono">From</p><p class="display p-big">฿{baht(t.priceThb)}</p><p class="mono">≈ US${usd(t.priceThb)} · {t.priceUnit}</p></> : <p class="display p-big">Priced to<br />your plan</p>}
+        <a class="btn red" href="#book">Request dates <span class="arr">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  {hasRoute && (
+    <section class="section route dark topo">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="sec-no"><b>01</b> / The route</p>
+          <h2 class="display sec-title">{t.route.length > 1 && t.route.length < 8 ? t.route.join(' → ') : 'Where you ride'}</h2>
+          <p class="lede">{nights.length ? `${nights.length} night${nights.length > 1 ? 's' : ''} on the road: ${[...new Set(nights)].join(', ')}.` : t.days === 1 ? 'Back at your hotel by evening.' : ''}{totalKm && t.distanceKm && Math.abs(totalKm - t.distanceKm) > 20 ? '' : ''}</p>
+        </header>
+        <div class="reveal">
+          <RouteMap routes={[{ slug: t.slug, name: t.name, waypoints: t.waypoints }]} mode="single" theme="ink" height="min(76vh, 720px)" id="trip-map" />
+        </div>
+      </div>
+    </section>
+  )}
+
+  {isCustom && (
+    <section class="section custom">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="sec-no"><b>01</b> / How it works</p>
+          <h2 class="display sec-title">Your road,<br />your pace</h2>
+          <p class="lede">Tell us how many days you have, what you ride and what you want to see. Eak plans the route, the bikes, the hotels and the support truck around you.</p>
+        </header>
+        <ol class="steps">
+          <li><span class="kmstone"><span>1</span></span><h3 class="display">Tell us</h3><p>Dates, riders, bikes, and anything you want to see or avoid.</p></li>
+          <li><span class="kmstone"><span>2</span></span><h3 class="display">We draw it</h3><p>A day-by-day route with distances, hotels and a price, usually within 24 hours.</p></li>
+          <li><span class="kmstone"><span>3</span></span><h3 class="display">You ride</h3><p>Guide, support truck and mechanic with you the whole way.</p></li>
+        </ol>
+        {t.waypoints.length > 0 && <p class="mono starts">Start from {t.waypoints.map((w) => w.name).join(' · ')}</p>}
+      </div>
+    </section>
+  )}
+
+  {t.itinerary.length > 0 && (
+    <section class="section book-days">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="sec-no"><b>{hasRoute ? '02' : '01'}</b> / Roadbook</p>
+          <h2 class="display sec-title">{t.itinerary.length > 1 ? 'Day by day' : 'The day'}</h2>
+          <p class="lede">{t.itinerary.length > 1 ? `${t.itinerary.length} days${t.distanceKm ? `, about ${t.distanceKm.toLocaleString('en-US')} km` : ''}. Your guide adjusts the pace to the group and the weather.` : 'Your guide adjusts the pace to the group and the weather.'}</p>
+        </header>
+        <ol class="days">
+          {t.itinerary.map((d) => (
+            <li class="day reveal">
+              <div class="d-no"><span class="mono">Day</span><span class="display">{String(d.day ?? 1).padStart(2, '0')}</span></div>
+              <div class="d-main">
+                <h3 class="display d-title">{d.title}</h3>
+                {d.body && <p>{d.body}</p>}
+                {d.stops.length > 0 && (
+                  <ol class="stops">
+                    {d.stops.map((s) => (
+                      <li><span class="mono s-t">{s.time || (s.km != null ? `km ${s.km}` : '·')}</span><div><b>{s.title}</b>{s.body && <span> {s.body}</span>}</div></li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+              <dl class="d-facts">
+                {d.km != null && <div><dt class="mono">Distance</dt><dd>{d.km} km</dd></div>}
+                {d.time && <div><dt class="mono">Riding</dt><dd>{d.time}</dd></div>}
+                {d.terrain && <div><dt class="mono">Terrain</dt><dd>{d.terrain}</dd></div>}
+                {d.overnight && <div><dt class="mono">Night</dt><dd>{d.overnight}</dd></div>}
+                {d.meals && <div><dt class="mono">Meals</dt><dd>{d.meals}</dd></div>}
+              </dl>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  <section class="section inc dark">
+    <div class="wrap inc-grid">
+      {t.highlights.length > 0 && (
+        <div>
+          <p class="mono h-l">Highlights</p>
+          <ul class="ticks">{t.highlights.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      )}
+      {t.included.length > 0 && (
+        <div>
+          <p class="mono h-l">Included</p>
+          <ul class="ticks">{t.included.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      )}
+      {t.excluded.length > 0 && (
+        <div>
+          <p class="mono h-l">Not included</p>
+          <ul class="ticks no">{t.excluded.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      )}
+      {t.bikes.length > 0 && (
+        <div>
+          <p class="mono h-l">Bikes</p>
+          <ul class="ticks bikes">{t.bikes.map((x) => <li>{x}</li>)}</ul>
+          {t.extras.length > 0 && <p class="mono extras">Add: {t.extras.join(' · ')}</p>}
+        </div>
+      )}
+    </div>
+  </section>
+
+  {t.faqs.length > 0 && (
+    <section class="section faq">
+      <div class="wrap faq-grid">
+        <h2 class="display sec-title">Before<br />you go</h2>
+        <div>
+          {t.faqs.map((f) => (
+            <details><summary>{f.q}</summary><p>{f.a}</p></details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section bk dark topo" id="book">
+    <div class="wrap bk-grid">
+      <div>
+        <p class="sec-no"><b>Book</b> / No payment yet</p>
+        <h2 class="display sec-title">Ask Eak<br />for dates</h2>
+        <p class="lede">Send this and it opens WhatsApp with your request written out. Eak replies within a day.</p>
+        <p class="mono alt">Prefer email? <a href={`mailto:${business.email}?subject=${encodeURIComponent(t.name)}`}>{business.email}</a></p>
+      </div>
+      <form class="bk-form" data-book data-trip={t.name} data-wa={business.whatsappNumber}>
+        <div class="field"><label for="b-name">Your name</label><input id="b-name" name="name" required autocomplete="name" /></div>
+        <div class="row2">
+          <div class="field"><label for="b-date">Preferred start</label><input id="b-date" name="date" type="date" /></div>
+          <div class="field"><label for="b-riders">Riders</label><select id="b-riders" name="riders">{Array.from({ length: 8 }, (_, i) => <option>{i + 1}</option>)}</select></div>
+        </div>
+        {t.bikes.length > 0 && <div class="field"><label for="b-bike">Bike</label><select id="b-bike" name="bike"><option value="">Not sure yet</option>{t.bikes.map((b) => <option>{b}</option>)}</select></div>}
+        <div class="field"><label for="b-msg">Anything else</label><textarea id="b-msg" name="msg" rows="3" placeholder="Experience, passengers, hotel in Chiang Mai…"></textarea></div>
+        <button class="btn red" type="submit">Send on WhatsApp <span class="arr">→</span></button>
+        <a class="btn ghost" href={wa(waText)}>Just say hi</a>
+      </form>
+    </div>
+  </section>
+
+  {related.length > 0 && (
+    <section class="section rel">
+      <div class="wrap">
+        <header class="sec-head"><p class="sec-no"><b>Next</b> / Also worth riding</p><h2 class="display sec-title">Similar roads</h2><span></span></header>
+        <div class="rel-grid">{related.map((r, i) => <TripCard trip={r} n={trips.indexOf(r) + 1} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  const f = document.querySelector<HTMLFormElement>('[data-book]');
+  f?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f)) as Record<string, string>;
+    const lines = [
+      `Hi Eak, I'd like to book ${f.dataset.trip}.`,
+      `Name: ${d.name}`,
+      d.date && `Start: ${d.date}`,
+      `Riders: ${d.riders}`,
+      d.bike && `Bike: ${d.bike}`,
+      d.msg && d.msg,
+    ].filter(Boolean);
+    window.open(`https://wa.me/${f.dataset.wa}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+  });
+</script>
+
+<style>
+  .hero { position: relative; min-height: 88svh; display: flex; align-items: flex-end; overflow: hidden; color: var(--paper); background: var(--ink); }
+  .hero-img { position: absolute; inset: -14% 0; }
+  .hero-img img { width: 100%; height: 100%; object-fit: cover; }
+  .hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,18,15,.6), rgba(21,18,15,.1) 35%, rgba(21,18,15,.9)); }
+  .hero-in { position: relative; padding-top: 140px; padding-bottom: clamp(40px, 6vw, 80px); display: grid; gap: 16px; }
+  .crumbs a { color: var(--gold); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .tags span { background: var(--gold); color: var(--ink); padding: 4px 8px; }
+  .hero-h { font-size: clamp(3.4rem, 9.5vw, 9.5rem); max-width: 14ch; }
+  .hero-tag { font-size: clamp(1.15rem, 1.4vw + 0.7rem, 1.6rem); max-width: 44ch; font-style: italic; }
+  .facts { background: var(--paper-2); }
+  .facts-in { display: grid; gap: 28px; padding-top: 32px; padding-bottom: 32px; align-items: end; }
+  @media (min-width: 1000px) { .facts-in { grid-template-columns: 1fr auto; gap: 56px; } }
+  .price { display: grid; gap: 4px; justify-items: start; }
+  .price p { margin: 0; }
+  .p-big { font-size: clamp(2.6rem, 4.5vw, 4rem); color: var(--laterite); }
+  .price .btn { margin-top: 12px; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .steps h3 { font-size: 2.2rem; margin: 18px 0 8px; }
+  .starts { margin-top: 40px; color: var(--laterite); }
+  .days { list-style: none; padding: 0; margin: 0; border-top: 3px solid var(--ink); }
+  .day { display: grid; gap: 16px 32px; padding: 32px 0; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 900px) { .day { grid-template-columns: 110px minmax(0, 1fr) 260px; } }
+  .d-no { display: flex; gap: 10px; align-items: baseline; }
+  @media (min-width: 900px) { .d-no { display: grid; gap: 0; align-content: start; } }
+  .d-no .display { font-size: clamp(3rem, 5vw, 4.6rem); color: var(--laterite); }
+  .d-title { font-size: clamp(1.8rem, 2.6vw, 2.6rem); margin-bottom: 14px; line-height: 0.95; }
+  .stops { list-style: none; padding: 0 0 0 0; margin: 18px 0 0; border-left: 2px dashed var(--laterite); }
+  .stops li { display: grid; grid-template-columns: 70px 1fr; gap: 12px; padding: 0 0 12px 16px; position: relative; font-size: 0.95rem; }
+  .stops li::before { content: ''; position: absolute; left: -6px; top: 7px; width: 10px; height: 10px; background: var(--paper); border: 2px solid var(--laterite); border-radius: 50%; }
+  .s-t { color: var(--laterite); padding-top: 3px; }
+  .d-facts { margin: 0; display: grid; gap: 10px; align-content: start; background: var(--paper-2); padding: 16px; }
+  .d-facts dt { font-size: 0.6rem; opacity: 0.7; }
+  .d-facts dd { margin: 0; font-size: 0.95rem; }
+  .inc-grid { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .h-l { color: var(--gold); border-bottom: 1px solid var(--rule-light); padding-bottom: 10px; }
+  .ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 0.98rem; }
+  .ticks li { padding-left: 24px; position: relative; }
+  .ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--gold); font-family: var(--mono); }
+  .ticks.no li::before { content: '✕'; color: var(--laterite); }
+  .ticks.bikes li::before { content: '◆'; font-size: 0.7em; top: 0.3em; }
+  .extras { margin-top: 20px; opacity: 0.8; }
+  .faq-grid { display: grid; gap: 40px; }
+  @media (min-width: 900px) { .faq-grid { grid-template-columns: 0.8fr 1.2fr; } }
+  details { border-top: 1px solid var(--rule); padding: 18px 0; }
+  details:last-child { border-bottom: 1px solid var(--rule); }
+  summary { cursor: pointer; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 1.35rem; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::after { content: '+'; font-family: var(--mono); color: var(--laterite); }
+  details[open] summary::after { content: '–'; }
+  details p { margin: 12px 0 0; }
+  .bk-grid { display: grid; gap: 48px; }
+  @media (min-width: 900px) { .bk-grid { grid-template-columns: 1fr 1fr; } }
+  .bk-grid .sec-title { margin: 18px 0 24px; }
+  .alt a { color: var(--gold); }
+  .bk-form { display: grid; gap: 18px; align-content: start; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .bk-form .btn { justify-self: start; }
+  .rel-grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+</style>

@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import { faqs, climate, wa } from '../data/site';
+const max = 40;
+const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.flatMap((g) => g.items).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+const season = (i: number) => (i <= 1 || i >= 10 ? 'cool' : i <= 4 ? 'hot' : 'green');
+---
+<Base title="FAQ and riding guide to Northern Thailand | The Golden Triangle" description="Booking, bikes, experience, Laos visas, packing and the best months to ride Northern Thailand." jsonld={ld}>
+  <section class="fh dark topo">
+    <div class="wrap fh-in">
+      <p class="sec-no"><b>FAQ</b> / Travel guide</p>
+      <h1 class="display fh-h">Good to<br />know<em>.</em></h1>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="sec-no"><b>01</b> / When to ride</p>
+        <h2 class="display sec-title">The year<br />in the north</h2>
+        <p class="lede">November to February is cool and clear. March to May is hot. June to October is green, with afternoon rain and empty roads.</p>
+      </header>
+      <figure class="clim" aria-label="Typical low and high temperatures in Chiang Mai by month">
+        {climate.map(([m, lo, hi], i) => (
+          <div class={`bar ${season(i)}`}>
+            <span class="mono hi">{hi}°</span>
+            <span class="rng" style={`--lo:${(lo / max) * 100}%;--hi:${(hi / max) * 100}%`}></span>
+            <span class="mono lo">{lo}°</span>
+            <span class="mono m">{m}</span>
+          </div>
+        ))}
+        <figcaption class="mono"><i class="k cool"></i>Cool season <i class="k hot"></i>Hot season <i class="k green"></i>Green season · Chiang Mai, typical °C</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section q">
+    <div class="wrap">
+      {faqs.map((g, gi) => (
+        <div class="grp">
+          <h2 class="display g-t"><span class="mono">0{gi + 2}</span>{g.group}</h2>
+          <div>{g.items.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+        </div>
+      ))}
+      <p class="more">Something else? <a href={wa('Hi Eak, I have a question.')}>Ask Eak on WhatsApp</a>.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .fh { padding: clamp(150px, 18vw, 230px) 0 clamp(50px, 7vw, 90px); }
+  .fh-h { font-size: clamp(4.5rem, 15vw, 13rem); }
+  .fh-h em { color: var(--laterite); font-style: normal; }
+  .clim { margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(4px, 1vw, 14px); align-items: end; }
+  .bar { display: grid; grid-template-rows: auto 260px auto auto; justify-items: center; gap: 6px; }
+  .rng { width: 100%; max-width: 46px; position: relative; background: linear-gradient(var(--paper-2), var(--paper-2)); }
+  .rng::after { content: ''; position: absolute; left: 0; right: 0; bottom: var(--lo); top: calc(100% - var(--hi)); background: var(--c); }
+  .cool { --c: var(--moss); } .hot { --c: var(--laterite); } .green { --c: var(--gold); }
+  .bar .m { font-weight: 600; }
+  .bar .hi, .bar .lo { font-size: 0.6rem; }
+  figcaption { grid-column: 1 / -1; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .k { display: inline-block; width: 12px; height: 12px; background: var(--c); }
+  @media (max-width: 600px) { .bar { grid-template-rows: auto 180px auto auto; } .bar .hi, .bar .lo { display: none; } }
+  .grp { display: grid; gap: 24px; padding: 40px 0; border-top: 3px solid var(--ink); }
+  @media (min-width: 900px) { .grp { grid-template-columns: 0.8fr 1.2fr; } }
+  .g-t { font-size: clamp(2.4rem, 4vw, 3.6rem); display: grid; gap: 8px; }
+  .g-t .mono { color: var(--laterite); }
+  details { border-bottom: 1px solid var(--rule); padding: 18px 0; }
+  summary { cursor: pointer; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 1.35rem; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::after { content: '+'; font-family: var(--mono); color: var(--laterite); }
+  details[open] summary::after { content: '–'; }
+  details p { margin: 12px 0 0; }
+  .more { font-size: 1.2rem; margin-top: 32px; }
+</style>

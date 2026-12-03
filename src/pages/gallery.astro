@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import { CDN, gallery } from '../data/site';
+const cols = [0, 1, 2].map((c) => gallery.filter((_, i) => i % 3 === c));
+const speeds = [0.06, -0.1, 0.14];
+---
+<Base title="Gallery: people and places on the road | The Golden Triangle" description="Hill-tribe villages, temples, elephants and the people our riders meet across Northern Thailand.">
+  <section class="gh">
+    <div class="wrap">
+      <p class="sec-no"><b>Gallery</b> / {gallery.length} frames</p>
+      <h1 class="display gh-h">Who you<br />meet<em>.</em></h1>
+      <p class="lede">The roads are the reason to come. These are the reason people come back.</p>
+    </div>
+  </section>
+  <section class="wrap masonry" data-plx-ref>
+    {cols.map((c, ci) => (
+      <div class="col" data-speed={speeds[ci]}>
+        {c.map((g, i) => (
+          <figure class="reveal">
+            <a href={CDN(g.id, 2000)} target="_blank" rel="noopener"><img src={CDN(g.id, 800)} srcset={`${CDN(g.id, 500)} 500w, ${CDN(g.id, 900)} 900w`} sizes="(min-width: 800px) 33vw, 100vw" alt={g.alt} loading="lazy" /></a>
+            <figcaption class="mono">{String(ci + 1 + i * 3).padStart(2, '0')} · {g.alt}</figcaption>
+          </figure>
+        ))}
+      </div>
+    ))}
+  </section>
+</Base>
+<style>
+  .gh { padding: clamp(150px, 18vw, 230px) 0 clamp(40px, 6vw, 80px); }
+  .gh .wrap { display: grid; gap: 22px; }
+  .gh-h { font-size: clamp(4.5rem, 15vw, 13rem); }
+  .gh-h em { color: var(--laterite); font-style: normal; }
+  .masonry { display: grid; gap: 18px; padding-bottom: clamp(80px, 10vw, 160px); }
+  @media (min-width: 800px) { .masonry { grid-template-columns: repeat(3, 1fr); align-items: start; } .col:nth-child(2) { margin-top: 120px; } }
+  .col { display: grid; gap: 18px; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; background: var(--paper-2); }
+  figcaption { margin-top: 8px; font-size: 0.62rem; }
+</style>

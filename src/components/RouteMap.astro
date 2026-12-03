@@ -1,0 +1,71 @@
+---
+// Interactive route map. Draws one trip (mode "single") or every trip (mode "network")
+// on a MapLibre map with OpenFreeMap vector tiles, re-coloured to the site palette.
+// A server-rendered SVG of the same route sits underneath as the no-JS / no-tiles fallback.
+import type { Waypoint } from '../data/trips';
+
+interface Route { slug: string; name: string; style?: string; days?: number; waypoints: Waypoint[] }
+interface Props { routes: Route[]; mode?: 'single' | 'network'; theme?: 'paper' | 'ink'; height?: string; id?: string; days?: [number, number][] }
+const { routes, mode = 'single', theme = 'paper', height = '560px', days, id = 'map-' + Math.random().toString(36).slice(2, 8) } = Astro.props;
+
+// fallback projection
+const pts = routes.flatMap((r) => r.waypoints);
+const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
+const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+const W = 1000, H = 700, pad = 60;
+const sx = (W - pad * 2) / Math.max(maxLng - minLng, 0.05);
+const sy = (H - pad * 2) / Math.max(maxLat - minLat, 0.05);
+const s = Math.min(sx, sy);
+const ox = (W - (maxLng - minLng) * s) / 2, oy = (H - (maxLat - minLat) * s) / 2;
+const proj = (p: Waypoint) => [ox + (p.lng - minLng) * s, H - (oy + (p.lat - minLat) * s)];
+const paths = routes.map((r) => r.waypoints.map((p, i) => `${i ? 'L' : 'M'}${proj(p).map((n) => n.toFixed(1)).join(' ')}`).join(' '));
+const labels = mode === 'single' ? routes[0].waypoints.filter((w, i, a) => w.overnight || i === 0 || a.findIndex((x) => x.name === w.name) === i).slice(0, 40) : [];
+---
+<div class={`routemap theme-${theme} mode-${mode}`} style={`--h:${height}`} data-routemap id={id}>
+  <svg class="rm-fallback" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={mode === 'single' ? `Route of ${routes[0].name}` : 'All trip routes across Northern Thailand and Laos'}>
+    {paths.map((d) => <path d={d} fill="none" stroke="currentColor" stroke-width={mode === 'single' ? 4 : 2} stroke-linejoin="round" stroke-linecap="round" opacity={mode === 'single' ? 1 : 0.55} />)}
+    {labels.map((w) => {
+      const [x, y] = proj(w);
+      return <g><circle cx={x} cy={y} r={w.overnight ? 8 : 5} /><text x={x + 12} y={y + 5}>{w.name}</text></g>;
+    })}
+  </svg>
+  <div class="rm-canvas" aria-hidden="true"></div>
+  <script type="application/json" class="rm-data" set:html={JSON.stringify({ routes, mode, theme, days })} />
+  <p class="rm-note mono">Route drawn through the main stops, not turn by turn.</p>
+</div>
+
+<style is:global>
+  .routemap { position: relative; height: var(--h); min-height: 380px; background: var(--paper-2); color: var(--laterite); overflow: hidden; }
+  .routemap.theme-ink { background: #1d1915; }
+  .rm-fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rm-fallback circle { fill: var(--ink); }
+  .theme-ink .rm-fallback circle { fill: var(--paper); }
+  .rm-fallback text { font-family: var(--mono); font-size: 15px; fill: var(--ink); }
+  .theme-ink .rm-fallback text { fill: var(--paper); }
+  .rm-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s var(--ease); }
+  .routemap.ready .rm-canvas { opacity: 1; }
+  .routemap.ready .rm-fallback { visibility: hidden; }
+  .rm-note { position: absolute; left: 12px; bottom: 10px; z-index: 2; font-size: 0.58rem; margin: 0; padding: 4px 8px; background: var(--paper); color: var(--ink); }
+  .theme-ink .rm-note { background: var(--ink); color: var(--paper); }
+  .rm-pin { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 11px; font-weight: 600; border: 2px solid var(--paper); border-radius: 13px; box-shadow: 0 3px 10px rgba(0,0,0,.3); cursor: default; }
+  .rm-pin.start { background: var(--laterite); }
+  .rm-lbl { display: none; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); white-space: nowrap; font-family: var(--mono); font-size: 11px; font-weight: 600; line-height: 1; padding: 5px 7px 4px; background: var(--paper); color: var(--ink); pointer-events: none; }
+  .rm-pin.lit .rm-lbl { display: block; }
+  .rm-pin.lit { background: var(--gold); color: var(--ink); z-index: 3; }
+  .rm-pin.small.lit { background: var(--gold); min-width: 14px; height: 14px; }
+  .rm-pin.dim { opacity: 0.55; }
+  .rm-bike { z-index: 5; width: 50px; height: 34px; padding: 4px 6px 3px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 16px rgba(0,0,0,.45); pointer-events: none; }
+  .rm-bike svg { display: block; width: 100%; height: 100%; transition: transform 0.25s var(--ease); }
+  .rm-bike.west svg { transform: scaleX(-1); }
+  .rm-pin.small { min-width: 12px; height: 12px; padding: 0; border-width: 2px; background: var(--laterite); }
+  .maplibregl-popup-content { font-family: var(--mono); font-size: 12px; border-radius: 0 !important; padding: 10px 12px !important; background: var(--ink) !important; color: var(--paper); box-shadow: none !important; }
+  .maplibregl-popup-tip { border-top-color: var(--ink) !important; border-bottom-color: var(--ink) !important; }
+  .maplibregl-popup-content a { color: var(--gold); }
+  .maplibregl-ctrl-group { border-radius: 0 !important; }
+  .maplibregl-ctrl-attrib { font-family: var(--mono); font-size: 10px; }
+</style>
+
+<script>
+  import { mountMaps } from '../scripts/maps';
+  mountMaps();
+</script>

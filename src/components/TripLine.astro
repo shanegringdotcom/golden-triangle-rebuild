@@ -1,0 +1,26 @@
+---
+// Roadbook strip: the trip's facts in a single ruled line.
+import type { Trip } from '../data/trips';
+import { styleName } from '../data/trips';
+interface Props { trip: Trip; dark?: boolean }
+const { trip: t, dark } = Astro.props;
+const facts = [
+  t.kind === 'custom' ? ['Length', 'Your call'] : ['Length', t.days > 1 ? `${t.days} days${t.nights ? ' / ' + t.nights + ' nights' : ''}` : '1 day'],
+  ['Distance', t.distanceKm ? `≈${t.distanceKm.toLocaleString('en-US')} km` : '—'],
+  ['Level', t.difficulty || '—'],
+  ['Bike', styleName[t.style]],
+  ['From', t.base + (t.laos ? ' · Laos' : '')],
+];
+---
+<dl class={`tripline ${dark ? 'dark-line' : ''}`}>
+  {facts.map(([k, v]) => <div><dt class="mono">{k}</dt><dd>{v}</dd></div>)}
+</dl>
+<style>
+  .tripline { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 2px solid currentColor; border-bottom: 1px solid var(--rule); }
+  .tripline div { padding: 10px 12px 10px 0; border-right: 1px solid var(--rule); }
+  .tripline div:last-child { border-right: 0; }
+  .tripline div + div { padding-left: 12px; }
+  .tripline dt { font-size: 0.6rem; opacity: 0.7; }
+  .tripline dd { margin: 2px 0 0; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 1.15rem; line-height: 1.05; }
+  .dark-line, .dark-line div { border-color: var(--rule-light); }
+</style>

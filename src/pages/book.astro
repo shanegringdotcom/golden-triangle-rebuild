@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import { trips, styleName } from '../data/trips';
+import { business, wa } from '../data/site';
+const groups = [
+  ['Day rides', trips.filter((t) => t.kind === 'day')],
+  ['Multi-day', trips.filter((t) => t.kind === 'multi')],
+  ['Your own', trips.filter((t) => t.kind === 'custom')],
+] as const;
+---
+<Base title="Plan a ride | The Golden Triangle" description="Tell Eak your dates, riders and bikes. No payment until your trip is confirmed.">
+  <section class="bh dark topo">
+    <div class="wrap bh-in">
+      <div class="bh-copy">
+        <p class="sec-no"><b>Book</b> / No payment yet</p>
+        <h1 class="display bh-h">Plan a<br />ride<em>.</em></h1>
+        <p class="lede">Fill this in and it opens WhatsApp with your request written out. Eak confirms dates and details within a day; nothing is paid until then.</p>
+        <ul class="contact mono">
+          <li><a href={wa()}>WhatsApp {business.whatsapp}</a></li>
+          <li><a href={business.phoneHref}>Call {business.phone}</a></li>
+          <li><a href={`mailto:${business.email}`}>{business.email}</a></li>
+        </ul>
+      </div>
+      <form class="bf" data-plan data-wa={business.whatsappNumber}>
+        <div class="field"><label for="p-trip">Trip</label>
+          <select id="p-trip" name="trip">
+            <option value="">Not sure yet, help me choose</option>
+            {groups.map(([g, list]) => <optgroup label={g}>{list.map((t) => <option value={t.name}>{t.name}{t.days > 1 ? ` · ${t.days} days` : ''} · {styleName[t.style]}</option>)}</optgroup>)}
+          </select>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="p-date">Preferred start</label><input id="p-date" name="date" type="date" /></div>
+          <div class="field"><label for="p-riders">Riders</label><select id="p-riders" name="riders">{Array.from({ length: 8 }, (_, i) => <option>{i + 1}</option>)}<option>More than 8</option></select></div>
+        </div>
+        <div class="field"><label for="p-exp">Riding experience</label>
+          <select id="p-exp" name="exp"><option>New to riding</option><option>Some scooter or road riding</option><option>Confident on mountain roads</option><option>Experienced off-road</option></select>
+        </div>
+        <div class="field"><label for="p-name">Your name</label><input id="p-name" name="name" required autocomplete="name" /></div>
+        <div class="field"><label for="p-msg">Anything else</label><textarea id="p-msg" name="msg" rows="4" placeholder="Passengers, non-riders, hotel, things you want to see…"></textarea></div>
+        <button class="btn red" type="submit">Send on WhatsApp <span class="arr">→</span></button>
+      </form>
+    </div>
+  </section>
+</Base>
+<script>
+  const f = document.querySelector<HTMLFormElement>('[data-plan]');
+  const q = new URLSearchParams(location.search).get('trip');
+  if (q && f) (f.elements.namedItem('trip') as HTMLSelectElement).value = q;
+  f?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f)) as Record<string, string>;
+    const t = [`Hi Eak, I'd like to plan a ride${d.trip ? `: ${d.trip}` : ''}.`, `Name: ${d.name}`, d.date && `Start: ${d.date}`, `Riders: ${d.riders}`, `Experience: ${d.exp}`, d.msg && d.msg].filter(Boolean).join('\n');
+    window.open(`https://wa.me/${f.dataset.wa}?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
+  });
+</script>
+<style>
+  .bh { min-height: 100svh; padding: clamp(140px, 16vw, 200px) 0 clamp(60px, 8vw, 110px); }
+  .bh-in { display: grid; gap: 56px; }
+  @media (min-width: 960px) { .bh-in { grid-template-columns: 1fr 1fr; } }
+  .bh-copy { display: grid; gap: 22px; align-content: start; }
+  .bh-h { font-size: clamp(4.4rem, 12vw, 11rem); }
+  .bh-h em { color: var(--laterite); font-style: normal; }
+  .contact { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .contact a { color: var(--gold); }
+  .bf { display: grid; gap: 18px; align-content: start; background: rgba(238,229,212,.04); padding: clamp(20px, 3vw, 36px); border: 1px solid var(--rule-light); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .bf .btn { justify-self: start; }
+</style>

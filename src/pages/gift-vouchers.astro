@@ -1,0 +1,84 @@
+---
+import Base from '../layouts/Base.astro';
+import { vouchers, baht, usd, business, CDN, images } from '../data/site';
+---
+<Base title="Gift vouchers for a ride in Northern Thailand | The Golden Triangle" description="Give a day in the mountains or a set amount toward any trip. Emailed to you or straight to the rider.">
+  <section class="vh dark topo">
+    <div class="wrap vh-in">
+      <div>
+        <p class="sec-no"><b>Gifts</b> / Vouchers</p>
+        <h1 class="display vh-h">Give them<br />a road<em>.</em></h1>
+        <p class="lede">A set amount toward any trip, or a whole day ride. Emailed to you or straight to the rider, with a personal message.</p>
+      </div>
+      <div class="ticket" aria-hidden="true">
+        <p class="mono">Gift voucher · valid on any trip</p>
+        <p class="display t-amt">฿5,000</p>
+        <p class="mono">The Golden Triangle · Chiang Mai</p>
+        <img src={CDN(images.scooter, 600)} alt="" />
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <form class="vf" data-voucher data-wa={business.whatsappNumber}>
+        <fieldset>
+          <legend class="display">1 · Pick a gift</legend>
+          <div class="opts">
+            {vouchers.amounts.map((a, i) => (
+              <label class="opt"><input type="radio" name="gift" value={`฿${baht(a)} voucher`} checked={i === 1} /><span><b class="display">฿{baht(a)}</b><i class="mono">≈ ${usd(a)} · any trip</i></span></label>
+            ))}
+            {vouchers.trips.map((t) => (
+              <label class="opt wide"><input type="radio" name="gift" value={`${t.name} (฿${baht(t.thb)})`} /><span><b class="display">{t.name}</b><i class="mono">฿{baht(t.thb)} · one full day</i></span></label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="display">2 · Who it's for</legend>
+          <div class="grid2">
+            <div class="field"><label for="v-to">Rider's name</label><input id="v-to" name="to" required /></div>
+            <div class="field"><label for="v-from">From</label><input id="v-from" name="from" required /></div>
+            <div class="field full"><label for="v-msg">Message on the voucher</label><textarea id="v-msg" name="msg" rows="3"></textarea></div>
+          </div>
+        </fieldset>
+        <button class="btn red" type="submit">Request on WhatsApp <span class="arr">→</span></button>
+        <p class="mono note">We confirm the voucher and send payment details by message.</p>
+      </form>
+    </div>
+  </section>
+</Base>
+<script>
+  const f = document.querySelector<HTMLFormElement>('[data-voucher]');
+  f?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f)) as Record<string, string>;
+    const t = [`Hi Eak, I'd like a gift voucher: ${d.gift}.`, `For: ${d.to}`, `From: ${d.from}`, d.msg && `Message: ${d.msg}`].filter(Boolean).join('\n');
+    window.open(`https://wa.me/${f.dataset.wa}?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
+  });
+</script>
+<style>
+  .vh { padding: clamp(150px, 18vw, 220px) 0 clamp(60px, 8vw, 110px); }
+  .vh-in { display: grid; gap: 48px; align-items: center; }
+  @media (min-width: 900px) { .vh-in { grid-template-columns: 1.2fr 0.8fr; } }
+  .vh-in > div:first-child { display: grid; gap: 22px; }
+  .vh-h { font-size: clamp(4.2rem, 12vw, 11rem); }
+  .vh-h em { color: var(--laterite); font-style: normal; }
+  .ticket { background: var(--paper); color: var(--ink); padding: 26px; transform: rotate(-3deg); box-shadow: 10px 10px 0 var(--laterite); position: relative; overflow: hidden; display: grid; gap: 8px; border: 2px dashed var(--ink); }
+  .ticket img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; margin-top: 10px; }
+  .t-amt { font-size: clamp(4rem, 7vw, 6rem); color: var(--laterite); }
+  .vf { display: grid; gap: 48px; max-width: 1000px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font-size: 2.4rem; margin-bottom: 20px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .opt.wide { grid-column: span 2; }
+  @media (max-width: 500px) { .opt.wide { grid-column: auto; } }
+  .opt input { position: absolute; opacity: 0; }
+  .opt span { display: grid; gap: 6px; padding: 18px; border: 1.5px solid var(--ink); cursor: pointer; height: 100%; }
+  .opt b { font-size: 1.9rem; line-height: 0.95; }
+  .opt i { font-style: normal; }
+  .opt input:checked + span { background: var(--ink); color: var(--paper); box-shadow: 5px 5px 0 var(--laterite); }
+  .opt input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .full { grid-column: 1 / -1; }
+  .vf .btn { justify-self: start; }
+  .note { margin-top: -32px; opacity: 0.75; }
+</style>

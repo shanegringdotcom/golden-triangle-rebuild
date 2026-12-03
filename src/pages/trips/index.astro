@@ -1,0 +1,122 @@
+---
+import Base from '../../layouts/Base.astro';
+import RouteMap from '../../components/RouteMap.astro';
+import TripCard from '../../components/TripCard.astro';
+import { trips } from '../../data/trips';
+import { images, CDN } from '../../data/site';
+
+const mapped = trips.filter((t) => t.kind !== 'custom' && t.waypoints.length > 1);
+const count = (f: (t: (typeof trips)[number]) => boolean) => trips.filter(f).length;
+const groups = [
+  { key: 'kind', label: 'Length', opts: [['all', 'All', trips.length], ['day', 'Day rides', count((t) => t.kind === 'day')], ['multi', 'Multi-day', count((t) => t.kind === 'multi')]] },
+  { key: 'style', label: 'Bike', opts: [['all', 'Any', trips.length], ['scooter', 'Scooter', count((t) => t.style === 'scooter')], ['road', 'Road bike', count((t) => t.style === 'road')], ['offroad', 'Off-road', count((t) => t.style === 'offroad')]] },
+  { key: 'base', label: 'Start', opts: [['all', 'Anywhere', trips.length], ['Chiang Mai', 'Chiang Mai', count((t) => t.base === 'Chiang Mai')], ['Chiang Rai', 'Chiang Rai', count((t) => t.base === 'Chiang Rai')], ['laos', 'Into Laos', count((t) => t.laos)]] },
+] as const;
+---
+<Base title="All trips: motorcycle, scooter and off-road tours of Northern Thailand | The Golden Triangle" description={`${trips.length} guided motorcycle, scooter and off-road trips from Chiang Mai and Chiang Rai, from one-day rides to 12 days through Northern Thailand and Laos.`}>
+  <section class="th dark topo" data-plx-ref>
+    <div class="th-img" data-speed="-0.25"><img src={CDN(images.road, 1800)} alt="" /></div>
+    <div class="wrap th-in">
+      <p class="sec-no"><b>Index</b> / {trips.length} trips</p>
+      <h1 class="display th-h">Pick a<br />road<em>.</em></h1>
+      <p class="lede">One day in the hills behind Chiang Mai, or twelve across the north and over the Mekong. Every trip is private and guided, eight riders at most.</p>
+    </div>
+  </section>
+
+  <section class="section map-sec" id="map">
+    <div class="wrap">
+      <form class="filters" aria-label="Filter trips" data-filters>
+        {groups.map((g) => (
+          <fieldset>
+            <legend class="mono">{g.label}</legend>
+            <div class="chips">
+              {g.opts.map(([v, l, c], i) => (
+                <label class="chip"><input type="radio" name={g.key} value={v} checked={i === 0} /><span>{l}<i class="mono">{c}</i></span></label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <p class="f-count mono" aria-live="polite"><b data-count>{trips.length}</b> trips</p>
+      </form>
+      <div class="map-wrap reveal">
+        <RouteMap routes={mapped.map((t) => ({ slug: t.slug, name: t.name, style: t.style, days: t.days, waypoints: t.waypoints }))} mode="network" theme="paper" height="min(70vh, 640px)" id="trips-map" />
+      </div>
+      <div class="grid" data-grid>
+        {trips.map((t, i) => <TripCard trip={t} n={i + 1} />)}
+      </div>
+      <p class="empty" data-empty hidden>No trip matches all of those. <a href="/trips/custom-trip/">We can build one that does.</a></p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-filters]')!;
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-grid] .tcard')];
+  const map = document.getElementById('trips-map');
+  const countEl = document.querySelector('[data-count]')!;
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+
+  // ?type=day|multi|offroad and ?style=… from the footer and home page
+  const q = new URLSearchParams(location.search);
+  const preset: Record<string, string> = {};
+  const type = q.get('type');
+  if (type === 'day' || type === 'multi') preset.kind = type;
+  if (type === 'offroad') preset.style = 'offroad';
+  if (q.get('style')) preset.style = q.get('style')!;
+  if (q.get('base')) preset.base = q.get('base')!;
+  for (const [k, v] of Object.entries(preset)) {
+    const el = form.querySelector<HTMLInputElement>(`input[name="${k}"][value="${CSS.escape(v)}"]`);
+    if (el) el.checked = true;
+  }
+
+  function apply() {
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const shown: string[] = [];
+    for (const c of cards) {
+      const d = c.dataset;
+      const ok =
+        (f.kind === 'all' || d.kind === f.kind || (d.kind === 'custom' && f.kind === 'multi')) &&
+        (f.style === 'all' || d.style === f.style || d.style === 'mixed') &&
+        (f.base === 'all' || (f.base === 'laos' ? d.laos === '1' : d.base === f.base || d.kind === 'custom'));
+      c.hidden = !ok;
+      if (ok) shown.push(d.slug!);
+    }
+    countEl.textContent = String(shown.length);
+    empty.hidden = shown.length > 0;
+    const all = shown.length === cards.length;
+    map?.dispatchEvent(new CustomEvent('route:filter', { detail: all ? null : shown }));
+    const u = new URL(location.href);
+    u.search = '';
+    for (const [k, v] of Object.entries(f)) if (v !== 'all') u.searchParams.set(k === 'kind' ? 'type' : k, v);
+    history.replaceState(null, '', u);
+  }
+  form.addEventListener('change', apply);
+  apply();
+  // map loads lazily; re-send the filter once it is ready
+  new MutationObserver(() => map?.classList.contains('ready') && apply()).observe(map!, { attributes: true, attributeFilter: ['class'] });
+</script>
+
+<style>
+  .th { position: relative; overflow: hidden; padding: clamp(150px, 20vw, 240px) 0 clamp(60px, 8vw, 110px); }
+  .th-img { position: absolute; inset: -15% 0; opacity: 0.32; }
+  .th-img img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.3) contrast(1.1); }
+  .th-in { position: relative; display: grid; gap: 24px; }
+  .th-h { font-size: clamp(4.5rem, 16vw, 14rem); }
+  .th-h em { color: var(--laterite); font-style: normal; }
+  .map-sec { padding-top: clamp(40px, 5vw, 72px); }
+  .filters { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: end; padding: 0 0 22px; border-bottom: 2px solid var(--ink); margin-bottom: 24px; position: sticky; top: 64px; z-index: 20; background: var(--paper); padding-top: 14px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { margin-bottom: 8px; color: var(--laterite); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-flex; gap: 8px; align-items: baseline; padding: 9px 12px; border: 1.5px solid var(--ink); font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; transition: background 0.2s, color 0.2s; }
+  .chip span i { font-style: normal; font-size: 0.6rem; opacity: 0.6; }
+  .chip input:checked + span { background: var(--ink); color: var(--paper); }
+  .chip input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .f-count { margin: 0 0 0 auto; }
+  .f-count b { font-family: var(--display); font-size: 2rem; color: var(--laterite); }
+  @media (max-width: 700px) { .filters { position: static; } }
+  .map-wrap { margin-bottom: clamp(40px, 5vw, 72px); border: 1.5px solid var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: clamp(18px, 2vw, 28px); }
+  .empty { font-size: 1.2rem; margin-top: 20px; }
+</style>

@@ -1,0 +1,42 @@
+---
+import type { Trip } from '../data/trips';
+import { img, styleName } from '../data/trips';
+import { baht, usd } from '../data/site';
+interface Props { trip: Trip; n: number }
+const { trip: t, n } = Astro.props;
+const len = t.kind === 'custom' ? 'Any length' : t.days > 1 ? `${t.days} days` : '1 day';
+---
+<article class="tcard" data-kind={t.kind} data-style={t.style} data-base={t.base} data-laos={t.laos ? '1' : '0'} data-slug={t.slug}>
+  <a class="tc-img plx-frame" href={`/trips/${t.slug}/`} data-plx-ref tabindex="-1" aria-hidden="true">
+    <img class="plx-img" data-speed="-0.08" src={img(t.hero, 900)} alt="" loading="lazy" />
+    <span class="tc-no mono">{String(n).padStart(2, '0')}</span>
+    {t.tags[0] && <span class="tc-tag mono">{t.tags[0]}</span>}
+  </a>
+  <div class="tc-body">
+    <p class="tc-meta mono"><span>{len}</span><span>{styleName[t.style]}</span><span>{t.base}{t.laos ? ' → Laos' : ''}</span></p>
+    <h3 class="display tc-name"><a href={`/trips/${t.slug}/`}>{t.name}</a></h3>
+    <p class="tc-line">{t.tagline}</p>
+    <p class="tc-foot">
+      {t.priceThb ? <><b>฿{baht(t.priceThb)}</b><span class="mono">≈ ${usd(t.priceThb)} · {t.priceUnit}</span></> : <b>Priced to your plan</b>}
+      {t.distanceKm && <span class="mono tc-km">{t.distanceKm.toLocaleString('en-US')} km</span>}
+    </p>
+  </div>
+</article>
+<style>
+  .tcard { display: grid; grid-template-rows: auto 1fr; background: var(--paper); border: 1.5px solid var(--ink); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+  .tcard:hover { transform: translate(-4px, -4px); box-shadow: 6px 6px 0 var(--laterite); }
+  .tcard[hidden] { display: none; }
+  .tc-img { display: block; aspect-ratio: 4 / 3; background: var(--ink); }
+  .tc-no { position: absolute; left: 0; top: 0; background: var(--ink); color: var(--paper); padding: 6px 10px; z-index: 1; }
+  .tc-tag { position: absolute; right: 0; bottom: 0; background: var(--gold); color: var(--ink); padding: 6px 10px; z-index: 1; }
+  .tc-body { padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .tc-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--laterite); }
+  .tc-name { font-size: clamp(1.7rem, 2.2vw, 2.2rem); line-height: 0.92; }
+  .tc-name a { text-decoration: none; }
+  .tc-name a::after { content: ''; position: absolute; inset: 0; }
+  .tcard { position: relative; }
+  .tc-line { font-size: 0.95rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tc-foot { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .tc-foot b { font-family: var(--display); font-size: 1.5rem; }
+  .tc-km { margin-left: auto; }
+</style>
