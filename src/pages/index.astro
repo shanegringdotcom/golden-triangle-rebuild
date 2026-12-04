@@ -3,6 +3,7 @@ import '@fontsource/big-shoulders-display/800';
 import '@fontsource/caveat/600';
 import '@fontsource/ibm-plex-sans-thai/600';
 import Base from '../layouts/Base.astro';
+import RideBike from '../components/RideBike.astro';
 import { wa } from '../data/site';
 
 const P = (id: string) => `/ride-v2/photos/${id}.jpg`;
@@ -82,6 +83,7 @@ const stats0 = [['24+', 'YEARS GUIDING', 'THE NORTH'], ['500+', 'RIDERS', 'BROUG
   title="The Ride · Golden Triangle Motorcycle & Scooter Adventure"
   description="Private, guided motorcycle and scooter journeys through Northern Thailand and Laos."
   chrome="journal"
+  links={false}
   ogImage="/og/home-v2.png"
   ogImageAlt="Golden Triangle Motorcycle — ride the roads less travelled, Northern Thailand"
 >
@@ -113,6 +115,7 @@ const stats0 = [['24+', 'YEARS GUIDING', 'THE NORTH'], ['500+', 'RIDERS', 'BROUG
       <div class="stage" data-stage>
         <img class="road" src="/ride-v2/road.svg" alt="" width="1440" height="8600" />
         <div class="mroad" aria-hidden="true"></div>
+        <RideBike />
 
         <!-- Ch 0 -->
         <section class="abs ch0" style="--l:56px;--t:100px;--w:900px">
@@ -326,7 +329,7 @@ const stats0 = [['24+', 'YEARS GUIDING', 'THE NORTH'], ['500+', 'RIDERS', 'BROUG
 
   /* ---------- hero ---------- */
   .hero { position: relative; height: 860px; padding: 28px 56px 0; display: flex; flex-direction: column; justify-content: space-between; color: var(--paper);
-    background-image: linear-gradient(180deg, #15120f99 0%, #15120f1a 22%, #15120f73 50%, #15120feb 100%), url(/ride-v2/photos/0HVV9S0SCJ2YAEK5PBD2EWM3XC.jpg);
+    background-image: linear-gradient(180deg, #15120f99 0%, #15120f1a 22%, #15120f73 50%, #15120feb 100%), url(/ride-v2/photos/hero-mirrored.jpg);
     background-size: cover; background-position: 50%, 50% 40%; }
   .hero-nav { display: flex; align-items: center; justify-content: space-between; }
   .logo { font-family: var(--display); font-weight: 900; font-size: 28px; line-height: 34px; letter-spacing: 0.04em; text-decoration: none; }

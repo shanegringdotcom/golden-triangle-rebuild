@@ -20,8 +20,10 @@ interface Props {
   ogImageAlt?: string;
   /** 'journal' suppresses the standard header; the page renders its own nav. */
   chrome?: 'default' | 'journal';
+  /** false: every off-page link is inert (preview-only pages). */
+  links?: boolean;
 }
-const { title, description, image = images.hero, navTone = 'light', jsonld, ogImage, ogImageAlt, chrome = 'default' } = Astro.props;
+const { title, description, image = images.hero, navTone = 'light', jsonld, ogImage, ogImageAlt, chrome = 'default', links = true } = Astro.props;
 const SOCIAL_ORIGIN = 'https://ride-v2.golden-triangle-rebuild.pages.dev';
 const socialImage = ogImage ? new URL(ogImage, SOCIAL_ORIGIN).href : CDN(image, 1200);
 const socialUrl = new URL(Astro.url.pathname, SOCIAL_ORIGIN).href;
@@ -57,7 +59,7 @@ const org = {
 const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])];
 ---
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en" class="no-js" data-links-off={links ? undefined : ''}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -173,10 +175,25 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     <script>
       import '../scripts/motion.ts';
     </script>
+    {!links && (
+      <script is:inline>
+        // Preview: keep in-page anchors (skip link), make every other link inert.
+        document.querySelectorAll('a[href]').forEach(function (a) {
+          if (a.getAttribute('href').charAt(0) === '#') return;
+          a.setAttribute('aria-disabled', 'true');
+          a.setAttribute('tabindex', '-1');
+        });
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[href]');
+          if (a && a.getAttribute('href').charAt(0) !== '#') e.preventDefault();
+        }, true);
+      </script>
+    )}
   </body>
 </html>
 
 <style is:global>
+  [data-links-off] a[aria-disabled='true'] { cursor: default; }
   .preview-flag {
     position: fixed; left: 12px; bottom: 12px; z-index: 150;
     background: var(--gold); color: var(--ink);
