@@ -172,11 +172,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
       const rw = narrow ? 18 : 28;
       let marks = '';
       const xs = data.towns.map((_, k) => (k + BX) * W);
+      const lift = bike.offsetWidth * 0.67 + (narrow ? 22 : 30);
       data.towns.forEach((t, k) => {
         const x = xs[k], y = roadY(x);
         const night = k === 0 ? 'Pick-up' : k === data.towns.length - 1 ? 'Home · km ' + data.cum[k - 1] : 'Night ' + k + ' · km ' + data.cum[k - 1];
-        marks += `<g class="town"><line x1="${x}" y1="${y}" x2="${x}" y2="${y - (narrow ? 44 : 64)}"/><circle cx="${x}" cy="${y}" r="${narrow ? 6 : 8}"/>`
-          + `<text class="town-n" x="${x}" y="${y - (narrow ? 52 : 74)}">${esc(t.toUpperCase())}</text>`
+        marks += `<g class="town"><line x1="${x}" y1="${y}" x2="${x}" y2="${y - lift + 8}"/><circle cx="${x}" cy="${y}" r="${narrow ? 6 : 8}"/>`
+          + `<text class="town-n" x="${x}" y="${y - lift}">${esc(t.toUpperCase())}</text>`
           + `<text class="town-k" x="${x}" y="${y + (narrow ? 26 : 36)}">${esc(night)}</text></g>`;
       });
       data.via.forEach((list, i) => {
