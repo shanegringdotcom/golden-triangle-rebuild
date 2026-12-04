@@ -15,8 +15,16 @@ interface Props {
   image?: string;
   navTone?: 'light' | 'dark';
   jsonld?: Record<string, unknown> | Record<string, unknown>[];
+  /** Site-relative path to a 1200x630 social card, e.g. /og/home-v2.png */
+  ogImage?: string;
+  ogImageAlt?: string;
+  /** 'journal' suppresses the standard header; the page renders its own nav. */
+  chrome?: 'default' | 'journal';
 }
-const { title, description, image = images.hero, navTone = 'light', jsonld } = Astro.props;
+const { title, description, image = images.hero, navTone = 'light', jsonld, ogImage, ogImageAlt, chrome = 'default' } = Astro.props;
+const SOCIAL_ORIGIN = 'https://ride-v2.golden-triangle-rebuild.pages.dev';
+const socialImage = ogImage ? new URL(ogImage, SOCIAL_ORIGIN).href : CDN(image, 1200);
+const socialUrl = new URL(Astro.url.pathname, SOCIAL_ORIGIN).href;
 const path = Astro.url.pathname;
 const canonical = new URL(path, 'https://goldentrianglemotorcycle.com').href;
 const nav = [
@@ -60,7 +68,17 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={CDN(image, 1200)} />
+    {ogImage && <meta property="og:site_name" content={business.name} />}
+    <meta property="og:image" content={socialImage} />
+    {ogImage && <meta property="og:url" content={socialUrl} />}
+    {ogImage && <meta property="og:image:width" content="1200" />}
+    {ogImage && <meta property="og:image:height" content="630" />}
+    {ogImage && ogImageAlt && <meta property="og:image:alt" content={ogImageAlt} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    {ogImage && ogImageAlt && <meta name="twitter:image:alt" content={ogImageAlt} />}
     <meta name="theme-color" content="#15120f" />
     <link rel="icon" href="/logo-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://hercules-cdn.com" />
@@ -72,6 +90,7 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     <a class="skip" href="#main">Skip to content</a>
     <div class="preview-flag mono" role="note">Concept preview · Easton Gring · not the live site</div>
 
+    {chrome !== 'journal' && (
     <header class={`site-head tone-${navTone}`} data-head>
       <div class="head-in">
         <a href="/" class="brand" aria-label={`${business.name}, home`}>
@@ -93,12 +112,13 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
         <a class="mm-wa mono" href={wa()}>WhatsApp {business.whatsapp}</a>
       </div>
     </header>
+    )}
 
     <main id="main"><slot /></main>
 
-    <footer class="foot dark topo">
+    <footer class={`foot dark topo${chrome === 'journal' ? ' foot-journal' : ''}`}>
       <div class="wrap">
-        <div class="foot-cta">
+        {chrome !== 'journal' && <div class="foot-cta">
           <img class="foot-badge" src="/logo-badge.svg" width="290" height="265" alt="The Golden Triangle Motorcycle and Scooter Adventure, est. 1999, TAT licence 21-01400" loading="lazy" />
           <p class="mono">Small private groups · limited dates</p>
           <h2 class="display foot-big">Ready to ride<br />the north?</h2>
@@ -106,7 +126,7 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
             <a class="btn red" href="/book/">Plan my trip <span class="arr">→</span></a>
             <a class="btn ghost" href={wa('Hi Eak, I would like to plan a ride in Northern Thailand.')}>WhatsApp Eak</a>
           </div>
-        </div>
+        </div>}
         <div class="foot-grid">
           <div>
             <p class="mono foot-h">Base</p>
@@ -190,6 +210,7 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
   .site-head.open { background: var(--ink); color: var(--paper); }
 
   .foot { padding: clamp(80px, 10vw, 140px) 0 40px; }
+  .foot-journal { padding-top: 24px; }
   .foot-cta { position: relative; border-bottom: 1px solid var(--rule-light); padding-bottom: clamp(48px, 7vw, 96px); }
   .foot-badge { display: block; width: clamp(170px, 22vw, 290px); height: auto; margin-bottom: 28px; }
   @media (min-width: 900px) { .foot-badge { position: absolute; right: 0; top: 0; margin: 0; } }

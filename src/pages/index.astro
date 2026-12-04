@@ -1,358 +1,548 @@
 ---
+import '@fontsource/big-shoulders-display/800';
+import '@fontsource/caveat/600';
+import '@fontsource/ibm-plex-sans-thai/600';
 import Base from '../layouts/Base.astro';
-import RouteMap from '../components/RouteMap.astro';
-import TripLine from '../components/TripLine.astro';
-import RoadStory from '../components/RoadStory.astro';
-import { CDN, images, stats, styles, promises, reviews, gallery, business, wa, baht, usd } from '../data/site';
-import { trips, bySlug, img } from '../data/trips';
+import { wa } from '../data/site';
 
-const signature = ['northern-loop-adventure', 'mae-hong-son-loop-5-days', 'golden-triangle-mekong-laos'].map(bySlug).filter(Boolean);
-const mapped = trips.filter((t) => t.kind !== 'custom' && t.waypoints.length > 1);
-// Scroll-driven itinerary: the Mae Hong Son Loop, day by day.
-const pool: string[] = ["Mr2yUhfsjG9Oj3JuptJ8zhDo","PpNodgwxkBfj2XqETAQYCFC0","30f5Q6n1FAvwEma4AtyOPlzd","3gjskKjSks6L0MziBSsgOm52","zhf4S5hzg8yUZF1Yp7cVeHPr","J98Di9ornXNOLkLXx9oJaHDV","ql0zyXgiHPZvhW7FUrucT3XH","ZP1J0KxnOLzU9OD68oFpryC8","VSeOR6RYZ1L8Dk001E5VFhER","cBmPm8UJIB3KMC5U5uXF50Xm","k1IoYIGoCkvoeGE56yTk7jOC","VvPdeSNmo6wEozZNTYdbyDuw","LDvZ350ExDqODvIrhmQZ5qB9","0K3mJq0m4gHjH9e83AP2wu9g","eL5Q0YEEpj7wEX4931uooGqN","s6ZyZbkTOQ4vTWne7Q0nYNTw","j2ifk5Ui3aSYDrRzrqUgE53c","iu3Qs4jxFx31Gyx4q6q96v8t","ukPVqYZbCoCIQFoAXerkW0dQ","Ff7IxO3hDXPlsLohwKMSklnD","PmAe5UoXy35GhtXyu2Bquq1G","lx0M6RYX2RvPmoqemUuFa51v","iKz4uFbJr03Y3UYm2lqBvtPX","rdsGv1udlzmHI7xm91GIpx1h","UN88G8dUzd9h3gH2aQ7jFySm","0s2Kltgx6KGuRag7YKeUQF2O","zbjyWZDsPw1PHbU15jOTfwfq","ve5UYqXEL5EmHVKm36oABWzB","Dqfvw9aPHgl6MQ5irMnGqHnr"];
-const P = (i: number) => 'file_' + pool[i];
-const loop = bySlug('mae-hong-son-loop-5-days')!;
-const nightIdx = loop.waypoints.map((w, i) => (w.overnight ? i : -1)).filter((i) => i > 0);
-const spans: [number, number][] = nightIdx.map((n, k) => [k ? nightIdx[k - 1] : 0, n]);
-const dayPics: [number, string, number, string][] = [
-  [13, 'Riders on a winding mountain road north of Chiang Mai', 26, 'A road bike parked on a Northern Thailand ride'],
-  [17, 'Motorcycles parked at a temple on the road', 7, 'A temple stop on a Golden Triangle ride'],
-  [16, 'Riders with a flag at a mountain viewpoint', 19, 'Village life along the route'],
-  [15, 'An adventure bike on a quiet mountain road', 27, 'Riding the long, quiet stretches'],
-  [28, 'Above the clouds on a mountain summit road', 24, 'Hand-feeding an elephant at a camp'],
+const P = (id: string) => `/ride-v2/photos/${id}.jpg`;
+const A = (id: string) => `/ride-v2/art/${id}.svg`;
+
+const machines = [
+  { key: 'scooter', photo: '2XQ9SY10AE0WT6A8QV90MKCKTW', rot: -1.6, tag: 'BEST FOR BEGINNERS', name: 'SCOOTER', alt: 'Scooters on a country road', body: 'No experience needed. An automatic carries you to city temples, mountain viewpoints and slow coffee stops.', bikes: 'HONDA FORZA 350 · PCX 160 · CLICK 160' },
+  { key: 'road', photo: '2G0WK6TV23694ZHVZEANA8QPGH', rot: 1.4, tag: 'MOST POPULAR', name: 'ROAD', alt: 'Road bikes on a mountain road', body: 'For riders with some miles behind them. Mountain passes, switchbacks and the big multi-day loops.', bikes: 'KAWASAKI VERSYS 650 · HONDA CRF250/300 RALLY · CB500X' },
+  { key: 'offroad', photo: '4J2ZG3TVQKDGMTNKTR2NK0Q151', rot: -0.8, tag: 'FOR THE ADVENTUROUS', name: 'OFF-ROAD', alt: 'Riders on an off-road trail', body: 'Dirt trails, jungle single track, river crossings and the hill-tribe paths no van can reach.', bikes: 'HONDA CRF250L/300L · CRF250/300 RALLY · CB500X' },
 ];
-const tourDays = loop.itinerary.map((d, i) => {
-  const parts = d.title.split('→').map((x) => x.trim());
-  return { ...d, from: parts[0], to: parts[parts.length - 1], via: parts.slice(1, -1), pics: dayPics[i] };
-});
-const clean = (v: string) => v.replace(/\s*\(.*?\)\s*/g, '').replace('Sri Sangwan Falls', 'Sri Sangwan Waterfall').trim();
-const roadDays = tourDays.map((d) => ({
-  day: d.day, from: d.from, to: d.to === 'Chiang Mai' ? 'Chiang Mai' : d.to, via: d.via.map(clean), km: d.km, time: d.time,
-  terrain: d.terrain, overnight: d.overnight, body: d.body,
-  main: img(P(d.pics[0]), 1400), mainAlt: d.pics[1], small: img(P(d.pics[2]), 800), smallAlt: d.pics[3],
-}));
-const ticker = ['Chiang Mai', 'Doi Inthanon', 'Pai', 'Mae Hong Son', 'Mae Salong', 'Golden Triangle', 'Mekong', 'Luang Prabang', 'Nan', 'Phu Chi Fa'];
+
+const days = [
+  { n: '01', l: 866, t: 2120, km: '180 KM', hrs: '≈5 HRS', night: 'NIGHT IN CHIANG DAO', from: 'CHIANG MAI', to: 'CHIANG DAO', photo: '6SC3KJXB84DF123A0FJTTPR4VA', pos: '50% 60%', rot: 1.4, alt: 'Motorcyclists on road', body: 'Across the Mae Kuang Dam suspension bridge. Coffee in Phrao, a swim at Sri Sangwan Waterfall and dinner in Chiang Dao.' },
+  { n: '02', l: 56, t: 2510, km: '170 KM', hrs: '≈5 HRS + BOAT', night: 'NIGHT IN PAI', from: 'CHIANG DAO', to: 'PAI', photo: '2BCA8VHVTPTMY47YP963KMWBDM', pos: '50% 55%', rot: -0.8, alt: 'Motorcycles parked', body: 'Wat Ban Den, then a boat lunch on Mae Ngat Dam. Into the hills to Kong Lan for sunset, then Pai walking street.' },
+  { n: '03', l: 866, t: 2900, km: '130 KM', hrs: '≈4 HRS', night: 'NIGHT IN MAE HONG SON', from: 'PAI', to: 'MAE HONG SON', photo: '6JMQY7EZJHX21MN7EMDXV2K04V', pos: '50% 60%', rot: -1.6, alt: 'Motorcyclists in front', body: 'Pine forest and mountain passes toward the Myanmar border, with a noodle lunch at the cliff-edge village of Ban Jabo.' },
+  { n: '04', l: 56, t: 3290, km: '170 KM', hrs: '≈4.5 HRS', night: 'NIGHT IN MAE SARIANG', from: 'MAE HONG SON', to: 'MAE SARIANG', photo: '62GNEDZ9G9209XMFAMJYF23A2B', pos: '50% 50%', rot: 1.4, alt: 'Mountainous landscape', body: 'A quiet, winding ride south through Khun Yuam, ending with dinner by the river in Mae Sariang.' },
+  { n: '05', l: 866, t: 3680, km: '230 KM', hrs: '≈6 HRS', night: 'HOME', from: 'MAE SARIANG', to: 'CHIANG MAI', photo: '7ZK1WJ4MWCXNB8F821N9DZ8XFY', pos: '50% 50%', rot: -0.8, alt: 'Blue motor scooters', body: 'Up Doi Inthanon to the 2,565 m summit, down to an elephant camp, then a farewell dinner in Chiang Mai.' },
+];
+
+const signs = [
+  { l: 1010, t: 88, th: 'เชียงใหม่', en: 'CHIANG MAI', km: 'กม. 0 · KM 0', big: true, end: true },
+  { l: 726, t: 2128, th: 'เชียงดาว', en: 'CHIANG DAO', km: 'KM 180' },
+  { l: 704, t: 2518, th: 'ปาย', en: 'PAI', km: 'KM 350' },
+  { l: 722, t: 2908, th: 'แม่ฮ่องสอน', en: 'MAE HONG SON', km: 'KM 480' },
+  { l: 722, t: 3298, th: 'แม่สะเรียง', en: 'MAE SARIANG', km: 'KM 650' },
+  { l: 612, t: 3640, th: 'เชียงใหม่', en: 'CHIANG MAI', km: 'KM 880', end: true },
+];
+
+const shields = [
+  { l: 770, t: 2300, w: 46, h: 52, num: '107', fs: 19, ty: 31 },
+  { l: 900, t: 2650, w: 70, h: 78, num: '1095', fs: 16, ty: 30, label: ['ROUTE 1095', 'THE CURVY ONE'] },
+  { l: 900, t: 3470, w: 56, h: 63, num: '108', fs: 19, ty: 31, label: ['ROUTE 108', 'SOUTH TO MAE SARIANG'] },
+];
+
+const arts = [
+  { id: '1TB5WEY5HNGGDR58A0YXZ9T313', l: 982, t: 318, w: 250, h: 170, k: 'a-cnx' },
+  { id: '0HN11M4NEC4W3AKG2VQB6R9QXY', l: 236, t: 1080, w: 210, h: 250, k: 'a-postage' },
+  { id: '7NVHDHMCA8WW31TS330ACS0VRE', l: 246, t: 1340, w: 170, h: 200, k: 'a-elephants' },
+  { id: '25ABFW9WBYFFGEVPP75JCWDRT8', l: 258, t: 1590, w: 170, h: 150, k: 'a-petrol' },
+  { id: '1782PGDAS4P557ZP65BV1VR2B2', l: 1120, t: 2580, w: 210, h: 210, k: 'a-pai' },
+  { id: '1922XR4BDMKZKD3E23SBTXR1ZE', l: 282, t: 4560, w: 180, h: 150, k: 'a-khong' },
+  { id: '37MVYKRTXTC7R7Y7MNPKHN4E88', l: 278, t: 5170, w: 190, h: 150, k: 'a-huay' },
+  { id: '1BDVEQ0QX226AF75M5B0KTNYEW', l: 1180, t: 5480, w: 170, h: 240, k: 'a-receipt' },
+  { id: '67N3CY5TTC7PVEZM11989Z81EY', l: 1190, t: 8170, w: 220, h: 170, k: 'a-depart' },
+  { id: '5N9VDGS68J5ZGATHJKGJ8JNHXR', l: 40, t: 578, w: 280, h: 250, k: 'a-palms' },
+  { id: '4DKGKKDME09CN9A13F7RWTGCZJ', l: 430, t: 5610, w: 340, h: 356, k: 'a-grove' },
+  { id: '466NC4ERNHYJ9TX7801Z57KZ4V', l: 0, t: 7570, w: 700, h: 440, k: 'a-dusk' },
+  { id: '1VBKPZDVS0J4DA611NKTBTG682', l: 800, t: 7000, w: 270, h: 150, k: 'a-songthaew' },
+  { id: '4HABNV9S9PXX4DJEGK3KPSX5RG', l: 1005, t: 7290, w: 200, h: 150, k: 'a-tag' },
+  { id: '2NA9FMRJFPTCGDVPP7TJ8NWYS8', l: 1059, t: 2182, w: 134, h: 44, k: 'a-rib1' },
+  { id: '20BN19Z3697SXXGN8TPY2A3XHK', l: 619, t: 4623, w: 132, h: 43, k: 'a-rib2' },
+  { id: '6ERZG7K4HVMGYTCQXR6659672N', l: 155, t: 5777, w: 149, h: 47, k: 'a-rib3' },
+  { id: '4G2D393F7F4APXHPXEK72BF2PN', l: 497, t: 7346, w: 103, h: 77, k: 'a-rib4' },
+  { id: '0R6EHBAS0FVRRG0YYA3MP7ESQS', l: 24, t: 6600, w: 150, h: 330, k: 'a-tung' },
+  { id: '7C9ES53P073V6R90WAH685YDQ5', l: 1236, t: 6370, w: 190, h: 180, k: 'a-kalae' },
+  { id: '6XCAXV1MFPBWT6BJK3Z1CNWHRW', l: 1180, t: 3280, w: 190, h: 190, k: 'a-umbrella' },
+];
+
+const stripes = (f: string) => f === '#F1E8D6D1';
+const tapes = [
+  { l: 411, t: 1077, w: 103, h: 91, tx: 52, ty: 46, r: -38, f: '#E8C36AD1' },
+  { l: 1323, t: 2953, w: 106, h: 87, tx: 53, ty: 44, r: 34, f: '#9AA77AD1' },
+  { l: 1325, t: 3735, w: 106, h: 87, tx: 53, ty: 44, r: -34, f: '#F1E8D6D1', box: 68 },
+  { l: 852, t: 5107, w: 108, h: 82, tx: 54, ty: 41, r: 30, f: '#F1E8D6D1' },
+];
+
+const notes = [
+  { l: 900, t: 470, w: 250, h: 90, d: 'M205 54 C230 46 236 28 226 8 M226 8 L217 15 M226 8 L229 19', text: 'stamp no. 1 of many', x: 0, y: 40, rot: -4, fs: 30, lh: 34 },
+  { l: 760, t: 2780, w: 270, h: 80, d: 'M106 34 C80 50 40 58 8 55 M8 55 L19 48 M8 55 L19 61', text: 'you are here', x: 112, y: 12, rot: -6, fs: 30, lh: 34 },
+  { l: 292, t: 4712, w: 170, h: 180, d: 'M62 40 C76 80 66 125 40 165 M40 165 L39 153 M40 165 L50 158', text: 'passports out!', x: 0, y: 0, rot: -5, fs: 27, lh: 31 },
+  { l: 1140, t: 5720, w: 230, h: 56, d: 'M150 20 C156 12 160 8 162 0 M162 0 L154 5 M162 0 L164 9', text: 'order the khao soi', x: 0, y: 18, rot: 3, fs: 28, lh: 32 },
+];
+
+const stats0 = [['24+', 'YEARS GUIDING', 'THE NORTH'], ['500+', 'RIDERS', 'BROUGHT HOME'], ['5.0', 'RATED', 'ON GOOGLE'], ['8', 'RIDERS,', 'NEVER MORE']];
 ---
 <Base
-  title="Guided Motorcycle & Scooter Trips from Chiang Mai | The Golden Triangle"
-  description="Private guided motorcycle, scooter and off-road trips from Chiang Mai since 1999: day rides, the Mae Hong Son Loop, the Golden Triangle and Laos. All-inclusive, TAT licensed, eight riders at most."
+  title="The Ride · Golden Triangle Motorcycle & Scooter Adventure"
+  description="Private, guided motorcycle and scooter journeys through Northern Thailand and Laos."
+  chrome="journal"
+  ogImage="/og/home-v2.png"
+  ogImageAlt="Golden Triangle Motorcycle — ride the roads less travelled, Northern Thailand"
 >
-  <!-- HERO -->
-  <section class="hero" data-plx-ref>
-    <div class="hero-img" data-speed="-0.35">
-      <img src={CDN(images.hero, 2000, 75)} srcset={`${CDN(images.hero, 900, 70)} 900w, ${CDN(images.hero, 1400, 72)} 1400w, ${CDN(images.hero, 2200, 75)} 2200w`} sizes="100vw" alt="Two riders ferry a red Honda CRF and an adventure bike across a river on a bamboo raft in Northern Thailand" fetchpriority="high" />
-    </div>
-    <div class="hero-shade"></div>
-    <div class="wrap hero-in">
-      <p class="mono hero-coord" data-speed="0.12">18.79° N · 98.98° E — Chiang Mai — riding since {business.since}</p>
-      <h1 class="display hero-h" data-speed="0.22">
-        <span>Ride the</span>
-        <span class="indent">roads less</span>
-        <span>travelled<em class="dot">.</em></span>
-      </h1>
-      <div class="hero-foot">
-        <p class="hero-copy">Private, guided motorcycle and scooter journeys through Northern Thailand and Laos. Eight riders at most. One guide who has ridden these roads for 24 years.</p>
-        <div class="hero-btns">
-          <a class="btn red" href="/trips/">See all {trips.length} trips <span class="arr">→</span></a>
-          <a class="btn ghost light" href="#network">Open the route map</a>
+  <div class="rj">
+    <!-- HERO -->
+    <section class="hero">
+      <nav class="hero-nav" aria-label="Main">
+        <a class="logo" href="/">GOLDEN TRIANGLE</a>
+        <div class="links">
+          <a href="/trips/">TRIPS</a>
+          <a class="hide-s" href="/trips/#map">ROUTES</a>
+          <a class="hide-s" href="/about/">ABOUT</a>
+          <a class="book" href="/book/">BOOK</a>
+        </div>
+      </nav>
+      <div class="hero-copy">
+        <p class="kicker"><span class="th">เชียงใหม่</span> — CHIANG MAI — 18.79° N · 98.98° E — RIDING SINCE 1999</p>
+        <h1 class="h1">RIDE THE ROADS<br />LESS TRAVELLED<span class="dot">.</span></h1>
+        <div class="hero-foot">
+          <p class="lede">Private, guided motorcycle and scooter journeys through Northern Thailand and Laos.</p>
+          <p class="scroll"><span>SCROLL TO RIDE</span><i></i></p>
         </div>
       </div>
-    </div>
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-row" data-speed="0.6" data-axis="x">
-        {[...ticker, ...ticker, ...ticker].map((t) => <span>{t}<i>✕</i></span>)}
-      </div>
-    </div>
-  </section>
+      <img class="torn" src="/ride-v2/torn.svg" alt="" width="1440" height="40" />
+    </section>
 
-  <!-- MANIFESTO + STATS -->
-  <section class="section topo manifesto">
-    <div class="wrap mani-grid">
-      <p class="mono reveal"><b class="lat">00</b> / The idea</p>
-      <div>
-        <p class="mani-q reveal">We don’t sell tours. We build private journeys, paced for the coffee stop, the village lunch and the last light on the ridge.</p>
-        <div class="stones">
-          {stats.map((s) => (
-            <div class="stone reveal">
-              <div class="kmstone"><span>{s.value}</span></div>
-              <p class="mono">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  </section>
+    <!-- THE RIDE -->
+    <div class="ride-wrap" id="ride">
+      <div class="stage" data-stage>
+        <img class="road" src="/ride-v2/road.svg" alt="" width="1440" height="8600" />
+        <div class="mroad" aria-hidden="true"></div>
 
-  <!-- RIDING STYLES -->
-  <section class="section styles-sec">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="sec-no"><b>01</b> / Choose your machine</p>
-        <h2 class="display sec-title">Three ways<br />to ride</h2>
-        <p class="lede">Matched to how you ride today, not how you rode twenty years ago.</p>
-      </header>
-    </div>
-    <div class="style-panels">
-      {styles.map((s) => (
-        <a class="style-panel" href={`/trips/?style=${s.key}`} data-plx-ref>
-          <div class="plx-frame sp-frame">
-            <img class="plx-img" data-speed="-0.18" src={CDN(s.image, 1200)} alt={`${s.name} riding on a Northern Thailand trip`} loading="lazy" />
+        <!-- Ch 0 -->
+        <section class="abs ch0" style="--l:56px;--t:100px;--w:900px">
+          <p class="eyebrow"><b>00</b> / THE IDEA</p>
+          <p class="idea">We don’t sell tours. We build private journeys, paced for the coffee stop, the village lunch and catching the last light on the ridge.</p>
+          <div class="stats">
+            {stats0.map(([v, a, b]) => (
+              <div><span class="big">{v}</span><span class="cap">{a}<br />{b}</span></div>
+            ))}
           </div>
-          <div class="sp-body">
-            <span class="sp-no display">{s.no}</span>
-            <p class="mono sp-tag">{s.tag}</p>
-            <h3 class="display sp-name">{s.name}</h3>
-            <p class="sp-copy">{s.body}</p>
-            <ul class="sp-bikes mono">{s.bikes.map((b) => <li>{b}</li>)}</ul>
-            <span class="sp-go mono">Trips for {s.name.toLowerCase()} riders →</span>
+        </section>
+
+        <!-- Ch 1 -->
+        <section class="abs ch1" style="--l:455px;--t:860px;--w:929px">
+          <div class="head">
+            <p class="eyebrow"><b>01</b> / CHOOSE YOUR MACHINE</p>
+            <h2 class="h2">THREE WAYS TO RIDE</h2>
+            <p class="sub">Matched to how you ride today, not how you rode twenty years ago.</p>
           </div>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <!-- NETWORK MAP -->
-  <section class="section dark topo network" id="network">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="sec-no"><b>02</b> / The network</p>
-        <h2 class="display sec-title">Every route<br />we ride</h2>
-        <p class="lede">{mapped.length} routes across eleven provinces and over the Mekong into Laos. Hover a line, or pick a trip, to see where it goes.</p>
-      </header>
-      <div class="net-grid">
-        <div class="net-map reveal">
-          <RouteMap routes={mapped.map((t) => ({ slug: t.slug, name: t.name, style: t.style, days: t.days, waypoints: t.waypoints }))} mode="network" theme="ink" height="min(78vh, 760px)" id="network-map" />
-        </div>
-        <ol class="net-list" data-net-list>
-          {mapped.filter((t) => t.days > 1).sort((a, b) => b.days - a.days).slice(0, 12).map((t) => (
-            <li><a href={`/trips/${t.slug}/`} data-route={t.slug}><span class="mono">{String(t.days).padStart(2, '0')}d</span>{t.name}</a></li>
-          ))}
-          <li class="net-all"><a href="/trips/#map" class="mono">All {trips.length} trips on one map →</a></li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <!-- SIGNATURE JOURNEYS -->
-  <section class="section signature">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="sec-no"><b>03</b> / Signature journeys</p>
-        <h2 class="display sec-title">The ones people<br />fly in for</h2>
-        <p class="lede">All-inclusive: bike, fuel, guide, support truck, hotels and every meal on the road.</p>
-      </header>
-      <div class="sig-list">
-        {signature.map((t, i) => (
-          <article class={`sig ${i % 2 ? 'flip' : ''}`}>
-            <a class="sig-img plx-frame" href={`/trips/${t!.slug}/`} data-plx-ref>
-              <img class="plx-img" data-speed="-0.14" src={img(t!.hero, 1400)} alt={`Riders on ${t!.name}`} loading="lazy" />
-              <span class="sig-days display">{t!.days}<small>days</small></span>
+          {machines.map((m) => (
+            <a class="machine" href={`/trips/?style=${m.key}`}>
+              <img class="print" src={P(m.photo)} alt={m.alt} loading="lazy" style={`--r:${m.rot}deg`} />
+              <div class="mtxt">
+                <p class="tag">{m.tag}</p>
+                <h3 class="mname">{m.name}</h3>
+                <p class="mbody">{m.body}</p>
+                <p class="bikes">{m.bikes}</p>
+              </div>
             </a>
-            <div class="sig-body reveal">
-              {t!.tags.length > 0 && <p class="mono sig-tag">{t!.tags.join(' · ')}</p>}
-              <h3 class="display sig-name"><a href={`/trips/${t!.slug}/`}>{t!.name}</a></h3>
-              <p>{t!.tagline}</p>
-              <TripLine trip={t!} />
-              <p class="sig-price">
-                {t!.priceThb ? <><b>฿{baht(t!.priceThb)}</b> <span class="mono">≈ ${usd(t!.priceThb)} {t!.priceUnit}</span></> : <b>Priced to your plan</b>}
-              </p>
-              <a class="btn" href={`/trips/${t!.slug}/`}>See the route and days <span class="arr">→</span></a>
-            </div>
+          ))}
+        </section>
+
+        <!-- Ch 2 -->
+        <section class="abs ch2" style="--l:56px;--t:2000px;--w:540px">
+          <p class="eyebrow"><b>02</b> / RIDE IT DAY BY DAY</p>
+          <h2 class="h2 curves">1,864<br />CURVES</h2>
+          <p class="sub2">Five days on the Mae Hong Son Loop. Chiang Mai to Pai, the Myanmar border, Doi Inthanon and home. Keep scrolling and the road gets twisty.</p>
+          <div class="mini">
+            <div><span class="mbig">5</span><span class="cap">DAYS</span></div>
+            <div><span class="mbig">880</span><span class="cap">KM</span></div>
+            <div><span class="mbig">1–8</span><span class="cap">RIDERS</span></div>
+          </div>
+        </section>
+
+        {days.map((d) => (
+          <article class="abs day" style={`--l:${d.l}px;--t:${d.t}px;--w:518px`}>
+            <p class="dmeta"><b>DAY {d.n}</b> · {d.km} · {d.hrs} · {d.night}</p>
+            <h3 class="dtitle">{d.from} <span class="arrow">→</span> {d.to}</h3>
+            <img class="print dph" src={P(d.photo)} alt={d.alt} loading="lazy" style={`--r:${d.rot}deg;object-position:${d.pos}`} />
+            <p class="dbody">{d.body}</p>
           </article>
         ))}
-      </div>
-    </div>
-  </section>
 
-  <!-- ITINERARY: one road, ridden on scroll -->
-  <RoadStory
-    days={roadDays}
-    startImg={img(P(14), 1400)}
-    startAlt="Riders at a mountain viewpoint on the Mae Hong Son Loop"
-    facts={[{ n: String(loop.days), l: 'days' }, { n: String(loop.nights), l: 'nights' }, { n: loop.groupSize.replace(' riders', ''), l: 'riders' }]}
-    price={loop.priceThb ? baht(loop.priceThb) : undefined}
-    priceUsd={loop.priceThb ? usd(loop.priceThb) : undefined}
-    priceUnit={loop.priceUnit}
-    tripHref={`/trips/${loop.slug}/`}
-  />
+        <!-- Loop price -->
+        <section class="abs price" style="--l:56px;--t:3720px;--w:518px">
+          <p class="pmeta">FINISH · 880 KM · 5 DAYS</p>
+          <div class="pnum"><span class="pbig">฿67,400</span><span class="pusd">≈ $1,982 PER RIDER</span></div>
+          <p class="pbody">Bike, fuel, guide, support truck, four hotels and every meal on the road.</p>
+          <div class="pbtns">
+            <a class="btn red" href="/trips/mae-hong-son-loop-5-days/">SEE THE FULL TRIP →</a>
+            <a class="btn ghost" href="/book/">PLAN THIS RIDE</a>
+          </div>
+        </section>
 
-  <!-- FOUNDER -->
-  <section class="section founder dark" data-plx-ref>
-    <div class="founder-bg" data-speed="-0.2" aria-hidden="true">
-      <img src={CDN(images.village, 1800)} alt="" loading="lazy" />
-    </div>
-    <div class="wrap founder-grid">
-      <div class="founder-portrait reveal">
-        <img src={CDN(images.eak, 900)} alt="Chanakan “Eak” Chayut-Akkharaphakorn, founder and chief trip designer" loading="lazy" />
-        <p class="mono">Chanakan “Eak” Chayut-Akkharaphakorn<br />Founder · chief trip designer · TAT guide licence 1-035797</p>
-      </div>
-      <div class="founder-copy">
-        <p class="sec-no"><b>05</b> / Your guide</p>
-        <blockquote class="founder-q reveal">“The best part of a ride is never the speed. It’s the waterfall nobody else stopped for, the coffee in a hill village, the family who now knows your name.”</blockquote>
-        <p class="reveal">Eak was born in Chiang Mai and has guided riders on and off road since 1999. For 24 years he has designed journeys across Thailand, Laos, Myanmar, Vietnam and Cambodia for the luxury travel trade, so you get a rider’s routes with a host’s standards.</p>
-        <a class="btn ghost" href="/about/">Meet Eak and the crew <span class="arr">→</span></a>
-      </div>
-    </div>
-  </section>
+        <!-- Ch 3 -->
+        <section class="abs ch3" style="--l:455px;--t:4400px;--w:929px">
+          <div class="head">
+            <p class="eyebrow"><b>03</b> / SIGNATURE JOURNEYS</p>
+            <h2 class="h2">THE ONES PEOPLE<br />FLY IN FOR</h2>
+          </div>
+          <a class="trip" href="/trips/northern-loop-adventure/">
+            <img class="print tph" src={P('7CHNX1627S4SQS9NA27E8423PQ')} alt="The Grand Northern Loop" loading="lazy" style="--r:-1.6deg" />
+            <div class="ttxt">
+              <p class="tag">BEST SELLER · 8 DAYS</p>
+              <h3 class="tname">THE GRAND NORTHERN LOOP</h3>
+              <p class="tbody">Eight days, one circle of Northern Thailand.</p>
+              <p class="tprice">฿107,900 <span>≈ $3,174 PER RIDER</span></p>
+            </div>
+          </a>
+        </section>
 
-  <!-- PROMISES -->
-  <section class="section topo promises">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="sec-no"><b>06</b> / The roadbook</p>
-        <h2 class="display sec-title">Everything you need.<br />Nothing you don’t.</h2>
-        <p class="lede">Bikes, bags, beds and border paperwork are ours. Riding is yours.</p>
-      </header>
-      <ol class="promise-grid">
-        {promises.map((p, i) => (
-          <li class="promise reveal">
-            <span class="promise-km mono">KM {String((i + 1) * 120).padStart(4, '0')}</span>
-            <h3 class="display">{p.title}</h3>
-            <p>{p.body}</p>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
+        <div class="abs river" style="--l:56px;--t:4900px;--w:1328px" aria-hidden="true">
+          <span class="rv a"><span class="th">ไทย</span> THAILAND ↑</span>
+          <span class="rv b"><span class="th">ลาว</span> LAOS ↓</span>
+          <span class="rv mk"><span class="th">แม่น้ำโขง</span> MEKONG</span>
+        </div>
 
-  <!-- REVIEWS -->
-  <section class="section reviews dark">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="sec-no"><b>07</b> / Riders say</p>
-        <h2 class="display sec-title">5.0 on<br />Google</h2>
-        <p><a class="btn ghost" href={business.reviewsUrl} rel="noopener">Read every review <span class="arr">→</span></a></p>
-      </header>
-      <div class="rev-grid">
-        {reviews.map((r) => (
-          <figure class="rev reveal">
-            <blockquote>“{r.quote}”</blockquote>
-            <figcaption><b>{r.name}</b><span class="mono">{r.note}</span></figcaption>
+        <a class="abs trip mekong" href="/trips/golden-triangle-mekong-laos/" style="--l:455px;--t:5140px;--w:929px">
+          <img class="print tph" src={P('6P6M48YMN1AJNGWKF08X5FKB53')} alt="People on motorbikes on a raft" loading="lazy" style="--r:1.4deg;object-position:50% 60%" />
+          <div class="ttxt">
+            <p class="tag">MOST UNIQUE · 10 DAYS · LAOS</p>
+            <h3 class="tname">MEKONG WILD: GOLDEN TRIANGLE TO LUANG PRABANG</h3>
+            <p class="tbody">Two countries, ten days and one loop.</p>
+            <p class="tprice">฿134,900 <span>≈ $3,968 PER RIDER</span></p>
+          </div>
+        </a>
+
+        <!-- Ch 4 -->
+        <section class="abs ch4" style="--l:56px;--t:5800px;--w:929px">
+          <figure class="guide">
+            <img class="print gph" src={P('0JP6EE7DP5P1BKNPD4SDF4TP3Z')} alt="Eak, founder and guide" loading="lazy" style="--r:-1.6deg;object-position:50% 30%" />
+            <figcaption>CHANAKAN “EAK” CHAYUT-AKKHARAPHAKORN<br />FOUNDER · TAT GUIDE LICENCE 1-035797</figcaption>
           </figure>
+          <div class="gtxt">
+            <p class="eyebrow"><b>04</b> / YOUR GUIDE</p>
+            <blockquote class="gq">“The best part of a ride is never the speed. It’s the waterfall nobody else stopped for, the coffee in a hill village, the family who now knows your name.”</blockquote>
+            <p class="gbody">Eak was born in Chiang Mai and has guided riders on and off road since 1999, across Thailand, Laos, Myanmar, Vietnam and Cambodia.</p>
+          </div>
+        </section>
+
+        <!-- Ch 5 -->
+        <section class="abs ch5" style="--l:455px;--t:6600px;--w:929px">
+          <div class="head">
+            <p class="eyebrow"><b>05</b> / THE ROADBOOK</p>
+            <h2 class="h3x">BIKES, BAGS, BEDS AND BORDER PAPERWORK ARE OURS. RIDING IS YOURS.</h2>
+          </div>
+          <div class="cols">
+            <div><h3>A TRUCK BEHIND YOU</h3><p>Spare bike, mechanic, luggage and first aid on every multi-day trip.</p></div>
+            <div><h3>EIGHT RIDERS, NEVER MORE</h3><p>Small private groups, paced to the slowest rider and the best light.</p></div>
+            <div><h3>REAL BEDS</h3><p>3 to 4 star hotels and family guesthouses, with a western bathroom every night.</p></div>
+          </div>
+        </section>
+
+        <!-- Ch 6 -->
+        <section class="abs ch6" style="--l:56px;--t:7300px;--w:929px">
+          <div class="rhead">
+            <p class="eyebrow"><b>06</b> / RIDERS SAY</p>
+            <h2 class="h4x">5.0 ON GOOGLE</h2>
+          </div>
+          <div class="cards">
+            <figure class="card" style="--r:-1.5deg">
+              <blockquote>“A lot of fun on our 16 days. Real professionals at motorcycle adventures in Northern Thailand and Laos.”</blockquote>
+              <figcaption>DREAMGATE RED · 16-DAY TRIP</figcaption>
+            </figure>
+            <figure class="card" style="--r:1.2deg">
+              <blockquote>“They can source the right bike and design the right programme for your needs.”</blockquote>
+              <figcaption>ALEXANDER VELKOV · LOCAL GUIDE</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <img class="abs chedi" src="/ride-v2/chedi.svg" alt="" width="1440" height="220" style="--l:0px;--t:7820px;--w:1440px" />
+
+        <!-- Ch 7 -->
+        <section class="abs ch7" style="--l:270px;--t:8130px;--w:900px">
+          <p class="fin"><span class="th">ไปไหนดี?</span>&nbsp;&nbsp;&nbsp;FINISH · BACK IN CHIANG MAI</p>
+          <h2 class="h7">WHERE DO YOU<br />WANT TO RIDE?</h2>
+          <p class="f-lede">Send Eak your dates, your riding and who’s coming. He builds the route around you.</p>
+          <div class="fbtns">
+            <a class="btn red lg" href="/book/">PLAN YOUR RIDE →</a>
+            <a class="btn ghost lg" href={wa('Hi Eak, I would like to plan a ride in Northern Thailand.')}>WHATSAPP +66 91 918 0191</a>
+          </div>
+        </section>
+
+        <!-- Decor: road signs, shields -->
+        {signs.map((s) => (
+          <div class={`abs sign deco${s.big ? ' big' : ''}${s.end ? ' end' : ''}`} style={`--l:${s.l}px;--t:${s.t}px`} aria-hidden="true">
+            <span class="sth">{s.th}</span><span class="sen">{s.en}</span><span class="skm">{s.km}</span>
+          </div>
         ))}
+        {shields.map((s) => (
+          <div class="abs shield deco" style={`--l:${s.l}px;--t:${s.t}px`} aria-hidden="true">
+            <svg width={s.w} height={s.h} viewBox="0 0 46 52"><path d="M4 4h38v26c0 10-9 16-19 19C13 46 4 40 4 30Z" fill="#EEE5D4" stroke="#15120F" stroke-width="3" /><text x="23" y={s.ty} font-family="Big Shoulders Display" font-weight="900" font-size={s.fs} text-anchor="middle" fill="#15120F">{s.num}</text></svg>
+            {s.label && <span class="slab">{s.label[0]}<br />{s.label[1]}</span>}
+          </div>
+        ))}
+
+        <!-- Decor: riso stamps, cutouts, ribbons -->
+        {arts.map((a) => (
+          <img class={`abs deco art ${a.k}`} src={A(a.id)} alt="" width={a.w} height={a.h} loading="lazy" style={`--l:${a.l}px;--t:${a.t}px;--w:${a.w}px`} />
+        ))}
+
+        <!-- Decor: tapes -->
+        {tapes.map((t) => (
+          <svg class="abs deco tape" width={t.w} height={t.h} viewBox={`0 0 ${t.w} ${t.h}`} aria-hidden="true" style={`--l:${t.l}px;--t:${t.t}px;--w:${t.w}px${t.box ? `;transform:rotate(${t.box}deg);transform-origin:0 0` : ''}`}>
+            <g transform={`translate(${t.tx} ${t.ty}) rotate(${t.r}) translate(-48 -13)`}>
+              <path d="M4 0 L92 0 L92 4 L96 9 L92 13 L96 17 L92 22 L96 26 L4 26 L4 22 L0 17 L4 13 L0 9 L4 4 L0 0 Z" fill={t.f} />
+              {stripes(t.f) && <><rect x="3" y="3" width="90" height="3" fill="#B8431CB3" /><rect x="3" y="9" width="90" height="8" fill="#2B3A7A99" /><rect x="3" y="20" width="90" height="3" fill="#B8431CB3" /></>}
+            </g>
+          </svg>
+        ))}
+
+        <!-- Decor: handwritten notes -->
+        {notes.map((n) => (
+          <div class="abs deco note" style={`--l:${n.l}px;--t:${n.t}px;--w:${n.w}px;height:${n.h}px`} aria-hidden="true">
+            <svg width={n.w} height={n.h} viewBox={`0 0 ${n.w} ${n.h}`}><path d={n.d} fill="none" stroke="#B8431C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span style={`left:${n.x}px;top:${n.y}px;font-size:${n.fs}px;line-height:${n.lh}px;transform:rotate(${n.rot}deg)`}>{n.text}</span>
+          </div>
+        ))}
+
+        <img class="abs deco seal" src="/ride-v2/art/7TYF0DJ5MZQHJK4JXRP671FN0X.svg" alt="Golden Triangle since 1999" width="180" height="180" style="--l:1010px;--t:-88px;--w:180px" />
       </div>
     </div>
-  </section>
-
-  <!-- GALLERY STRIP -->
-  <section class="strip" data-plx-ref aria-label="Photos from the road">
-    <div class="strip-row" data-speed="0.5" data-axis="x">
-      {gallery.slice(0, 9).map((g) => <img src={CDN(g.id, 700)} alt={g.alt} loading="lazy" />)}
-    </div>
-    <div class="strip-row rev-dir" data-speed="-0.5" data-axis="x">
-      {gallery.slice(9, 18).map((g) => <img src={CDN(g.id, 700)} alt={g.alt} loading="lazy" />)}
-    </div>
-    <a class="btn red strip-btn" href="/gallery/">The full gallery <span class="arr">→</span></a>
-  </section>
+  </div>
 </Base>
 
 <script>
-  // link the trip list to the network map
-  const map = document.getElementById('network-map');
-  document.querySelectorAll<HTMLAnchorElement>('[data-net-list] [data-route]').forEach((a) => {
-    const go = (slug: string | null) => map?.dispatchEvent(new CustomEvent('route:focus', { detail: slug }));
-    a.addEventListener('mouseenter', () => go(a.dataset.route!));
-    a.addEventListener('focus', () => go(a.dataset.route!));
-    a.addEventListener('mouseleave', () => go(null));
-    a.addEventListener('blur', () => go(null));
-  });
-
+  const stage = document.querySelector<HTMLElement>('[data-stage]');
+  function fit() {
+    if (!stage) return;
+    const w = document.documentElement.clientWidth;
+    (stage.style as any).zoom = w >= 1100 && w < 1440 ? String(w / 1440) : '';
+  }
+  fit();
+  window.addEventListener('resize', fit);
 </script>
 
 <style>
-  :global(.site-head.tour-hide) { transform: translateY(-100%); }
-  .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; color: var(--paper); background: var(--ink); }
-  .hero-img { position: absolute; inset: -14% 0 -14%; }
-  .hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
-  .hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,18,15,.55) 0%, rgba(21,18,15,.05) 30%, rgba(21,18,15,.15) 55%, rgba(21,18,15,.88) 100%); }
-  .hero-in { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 110px; }
-  .hero-coord { color: var(--gold); margin-bottom: 18px; }
-  .hero-h { font-size: clamp(4.2rem, 15.5vw, 15rem); display: grid; }
-  .hero-h .indent { padding-left: 0.6em; }
-  .hero-h .dot { color: var(--laterite); font-style: normal; }
-  .hero-foot { display: grid; gap: 22px; margin-top: 28px; }
-  @media (min-width: 900px) { .hero-foot { grid-template-columns: minmax(0, 36ch) auto; justify-content: space-between; align-items: end; } }
-  .hero-copy { font-size: 1.12rem; margin: 0; }
-  .hero-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-  .ticker { position: absolute; left: 0; right: 0; bottom: 0; background: var(--laterite); color: var(--paper); overflow: hidden; padding: 12px 0; }
-  .ticker-row { display: flex; gap: 28px; white-space: nowrap; width: max-content; transform: translateX(-20%); }
-  .ticker-row span { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 1.15rem; letter-spacing: 0.04em; display: inline-flex; gap: 28px; align-items: center; }
-  .ticker-row i { font-style: normal; font-size: 0.7rem; color: var(--gold); }
+  .rj { --ink: #15120f; --paper: #eee5d4; --card: #fbf7ee; --red: #b8431c; --gold: #d9a43d; --mute: #6b655d; --thai: 'IBM Plex Sans Thai', system-ui, sans-serif; overflow-x: clip; }
+  .th { font-family: var(--thai); letter-spacing: 0; }
 
-  .lat { color: var(--laterite); }
-  .mani-grid { display: grid; gap: 24px; }
-  @media (min-width: 900px) { .mani-grid { grid-template-columns: 180px 1fr; gap: 40px; } }
-  .mani-q { font-size: clamp(1.8rem, 3.6vw, 3.6rem); line-height: 1.12; max-width: 22ch; margin-bottom: 64px; font-style: italic; }
-  .stones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
-  @media (min-width: 700px) { .stones { grid-template-columns: repeat(4, 1fr); } }
-  .stone .kmstone { margin-bottom: 14px; }
-  .stone .mono { max-width: 16ch; }
+  /* ---------- hero ---------- */
+  .hero { position: relative; height: 860px; padding: 28px 56px 0; display: flex; flex-direction: column; justify-content: space-between; color: var(--paper);
+    background-image: linear-gradient(180deg, #15120f99 0%, #15120f1a 22%, #15120f73 50%, #15120feb 100%), url(/ride-v2/photos/0HVV9S0SCJ2YAEK5PBD2EWM3XC.jpg);
+    background-size: cover; background-position: 50%, 50% 40%; }
+  .hero-nav { display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-family: var(--display); font-weight: 900; font-size: 28px; line-height: 34px; letter-spacing: 0.04em; text-decoration: none; }
+  .links { display: flex; align-items: center; gap: 32px; }
+  .links a { font-family: var(--mono); font-size: 13px; letter-spacing: 0.1em; line-height: 16px; text-decoration: none; }
+  .links a.book { background: var(--red); padding: 12px 20px; font-weight: 600; }
+  .hero-copy { display: flex; flex-direction: column; gap: 24px; padding-bottom: 64px; }
+  .kicker { margin: 0; color: #f2d48a; font-family: var(--mono); font-weight: 600; font-size: 14px; letter-spacing: 0.12em; line-height: 18px; }
+  .h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(50px, 12.22vw, 176px); line-height: 0.864; letter-spacing: -0.01em; }
+  .h1 .dot { color: var(--red); }
+  .hero-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .lede { margin: 0; width: 520px; max-width: 100%; font-size: 21px; line-height: 30px; }
+  .scroll { margin: 0; display: flex; align-items: center; gap: 14px; color: var(--gold); font-family: var(--mono); font-size: 13px; letter-spacing: 0.14em; }
+  .scroll i { display: block; width: 2px; height: 56px; background: var(--gold); }
+  .torn { position: absolute; left: 0; bottom: -2px; width: 100%; height: 40px; z-index: 2; }
 
-  .styles-sec { padding-bottom: 0; }
-  .style-panels { display: grid; }
-  @media (min-width: 900px) { .style-panels { grid-template-columns: repeat(3, 1fr); } }
-  .style-panel { position: relative; display: block; min-height: 82svh; color: var(--paper); text-decoration: none; overflow: hidden; border-right: 1px solid var(--rule-light); }
-  .sp-frame { position: absolute; inset: 0; }
-  .sp-frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,18,15,.1), rgba(21,18,15,.85)); transition: background 0.5s var(--ease); }
-  .style-panel:hover .sp-frame::after { background: linear-gradient(180deg, rgba(184,67,28,.25), rgba(21,18,15,.9)); }
-  .sp-body { position: absolute; inset: auto 0 0 0; padding: clamp(24px, 3vw, 40px); }
-  .sp-no { position: absolute; right: clamp(16px, 2vw, 28px); bottom: calc(100% - 10px); font-size: clamp(6rem, 12vw, 11rem); color: transparent; -webkit-text-stroke: 1.5px var(--paper); opacity: 0.85; }
-  .sp-tag { color: var(--gold); }
-  .sp-name { font-size: clamp(3.2rem, 5vw, 5rem); margin: 6px 0 12px; }
-  .sp-copy { max-width: 30ch; }
-  .sp-bikes { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .sp-bikes li { border: 1px solid var(--rule-light); padding: 4px 8px; font-size: 0.62rem; }
-  .sp-go { border-bottom: 2px solid var(--laterite); padding-bottom: 4px; }
+  /* ---------- ride stage ---------- */
+  .ride-wrap { position: relative; display: flex; justify-content: center; overflow-x: clip;
+    background: url(/ride-v2/grain.png) 50% / 320px 320px repeat, linear-gradient(180deg, #eee5d4 0%, #ebdfc6 45%, #ecd2a6 84.4%, #d9976a 90%, #15120f 91.9%); }
+  .stage { position: relative; flex: none; width: 1440px; height: 8600px; color: var(--ink); }
+  .road { position: absolute; left: 0; top: 0; width: 1440px; height: 8600px; max-width: none; pointer-events: none; }
+  .mroad { display: none; }
+  .abs { position: absolute; left: var(--l); top: var(--t); width: var(--w); max-width: none; }
+  .deco { pointer-events: none; height: auto; }
+  .seal { z-index: 5; rotate: -10deg; transform-origin: 0 0; }
+  img.art { height: auto; }
 
-  .net-grid { display: grid; gap: 28px; }
-  @media (min-width: 1100px) { .net-grid { grid-template-columns: minmax(0, 1fr) 340px; } }
-  .net-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule-light); }
-  .net-list a { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--rule-light); text-decoration: none; font-size: 1rem; line-height: 1.25; transition: color 0.2s, padding 0.3s var(--ease); }
-  .net-list a:hover, .net-list a:focus { color: var(--gold); padding-left: 8px; }
-  .net-list a .mono { color: var(--laterite); padding-top: 3px; }
-  .net-all a { display: block; color: var(--gold); }
+  .eyebrow { margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: 0.1em; line-height: 16px; }
+  .eyebrow b { color: var(--red); font-weight: 600; }
+  .cap { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; line-height: 16px; }
+  .h2 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 104px; line-height: 92px; }
+  .sub { margin: 0; width: 520px; max-width: 100%; font-size: 22px; line-height: 30px; }
+  .head { display: flex; flex-direction: column; gap: 14px; }
+  .btn { display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; line-height: 16px; padding: 12px 18px; text-decoration: none; color: var(--paper); }
+  .btn.red { background: var(--red); }
+  .rj .btn.ghost { border: 1px solid #eee5d466; color: var(--paper); background: transparent; }
+  .btn.lg { font-size: 13px; letter-spacing: 0.1em; padding: 16px 26px; }
+  .btn.ghost.lg { border-color: #eee5d473; }
 
-  .sig-list { display: grid; gap: clamp(80px, 10vw, 150px); }
-  .sig { display: grid; gap: 28px; align-items: center; }
-  @media (min-width: 1000px) { .sig { grid-template-columns: 1.25fr 1fr; gap: 64px; } .sig.flip .sig-img { order: 2; } }
-  .sig-img { aspect-ratio: 4 / 5; display: block; }
-  @media (min-width: 1000px) { .sig-img { aspect-ratio: 5 / 6; } }
-  .sig-days { position: absolute; left: 0; bottom: 0; background: var(--paper); color: var(--ink); padding: 14px 18px 8px; font-size: 4.6rem; display: flex; align-items: baseline; gap: 6px; }
-  .sig-days small { font-family: var(--mono); font-size: 0.7rem; font-weight: 400; letter-spacing: .1em; }
-  .sig-tag { color: var(--laterite); }
-  .sig-name { font-size: clamp(2.8rem, 4.6vw, 4.6rem); margin: 8px 0 18px; }
-  .sig-name a { text-decoration: none; }
-  .sig-price { margin: 18px 0 24px; font-size: 1.4rem; }
-  .sig-price .mono { font-size: 0.72rem; }
+  .print { display: block; border: 8px solid var(--card); box-shadow: #15120f2e 0 8px 18px, #15120f33 0 1px 2px; object-fit: cover; rotate: var(--r, 0deg); background: var(--card); max-width: none; }
 
-  .founder { overflow: hidden; }
-  .founder-bg { position: absolute; inset: -20% 0; opacity: 0.18; }
-  .founder-bg img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); }
-  .founder-grid { position: relative; display: grid; gap: 48px; align-items: end; }
-  @media (min-width: 1000px) { .founder-grid { grid-template-columns: 0.8fr 1fr; gap: 80px; } }
-  .founder-portrait img { width: 100%; aspect-ratio: 4/5; object-fit: cover; filter: saturate(0.85); }
-  .founder-portrait p { margin-top: 12px; font-size: 0.64rem; color: var(--gold); }
-  .founder-q { font-size: clamp(1.7rem, 3vw, 2.8rem); line-height: 1.16; font-style: italic; margin: 22px 0 28px; max-width: 24ch; }
-  .founder-copy > p { max-width: 52ch; }
+  /* ch0 */
+  .ch0 { display: flex; flex-direction: column; gap: 40px; }
+  .idea { margin: 0; width: 820px; max-width: 100%; font-size: 54px; font-style: italic; line-height: 62px; }
+  .stats { display: flex; gap: 48px; padding-top: 12px; }
+  .stats > div, .mini > div { display: flex; flex-direction: column; gap: 6px; }
+  .big { color: var(--red); font-family: var(--display); font-weight: 900; font-size: 64px; line-height: 58px; }
 
-  .promise-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 2px solid var(--ink); }
-  @media (min-width: 760px) { .promise-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1100px) { .promise-grid { grid-template-columns: repeat(3, 1fr); } }
-  .promise { padding: 26px 24px 28px 0; border-bottom: 1px solid var(--rule); position: relative; }
-  @media (min-width: 760px) { .promise { padding-left: 24px; border-left: 1px solid var(--rule); } }
-  .promise-km { color: var(--laterite); }
-  .promise h3 { font-size: 2rem; margin: 10px 0 10px; }
-  .promise p { margin: 0; max-width: 34ch; }
+  /* ch1 */
+  .ch1 { display: flex; flex-direction: column; gap: 36px; }
+  .machine { display: flex; align-items: center; gap: 28px; border-top: 1px solid #15120f38; padding-top: 24px; text-decoration: none; }
+  .machine .print { flex: none; width: 300px; height: 190px; }
+  .mtxt, .ttxt { display: flex; flex-direction: column; gap: 8px; }
+  .tag { margin: 0; color: var(--red); font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; line-height: 16px; }
+  .mname { margin: 0; font-family: var(--display); font-weight: 900; font-size: 48px; line-height: 44px; }
+  .mbody { margin: 0; font-size: 18px; line-height: 26px; }
+  .bikes { margin: 0; color: var(--mute); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; line-height: 14px; }
 
-  .rev-grid { display: grid; gap: 48px 64px; }
-  @media (min-width: 900px) { .rev-grid { grid-template-columns: repeat(2, 1fr); } }
-  .rev blockquote { margin: 0 0 16px; font-size: clamp(1.4rem, 2.2vw, 2.1rem); line-height: 1.2; font-style: italic; }
-  .rev figcaption { display: grid; gap: 4px; }
-  .rev figcaption .mono { color: var(--gold); font-size: 0.62rem; }
+  /* ch2 + days */
+  .ch2 { display: flex; flex-direction: column; gap: 18px; }
+  .curves { font-size: 112px; line-height: 96px; }
+  .sub2 { margin: 0; font-size: 22px; line-height: 31px; }
+  .mini { display: flex; gap: 36px; padding-top: 6px; }
+  .mini > div { gap: 0; }
+  .mbig { color: var(--red); font-family: var(--display); font-weight: 900; font-size: 56px; line-height: 52px; }
+  .day { display: flex; flex-direction: column; gap: 12px; }
+  .dmeta { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; line-height: 16px; }
+  .dmeta b { color: var(--red); font-weight: 600; }
+  .dtitle { margin: 0; font-family: var(--display); font-weight: 900; font-size: 48px; line-height: 46px; }
+  .arrow { color: var(--red); font-size: 0.82em; }
+  .dph { width: 100%; height: 220px; }
+  .dbody { margin: 0; font-size: 17px; line-height: 25px; }
 
-  .strip { position: relative; overflow: hidden; background: var(--ink); padding: 14px 0; display: grid; gap: 14px; }
-  .strip-row { display: flex; gap: 14px; width: max-content; }
-  .strip-row.rev-dir { transform: translateX(-30%); }
-  .strip-row img { height: clamp(180px, 26vw, 340px); width: auto; aspect-ratio: 4/3; object-fit: cover; }
-  .strip-btn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  /* price */
+  .price { display: flex; flex-direction: column; gap: 14px; padding: 32px; background: var(--ink); color: var(--paper); }
+  .pmeta { margin: 0; color: var(--gold); font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; line-height: 16px; }
+  .pnum { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .pbig { font-family: var(--display); font-weight: 900; font-size: 64px; line-height: 60px; }
+  .pusd { color: var(--gold); font-family: var(--mono); font-size: 12px; line-height: 16px; }
+  .pbody { margin: 0; font-size: 17px; line-height: 25px; }
+  .pbtns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ch3 */
+  .ch3 { display: flex; flex-direction: column; gap: 32px; }
+  .trip { display: flex; align-items: flex-end; gap: 32px; text-decoration: none; }
+  .tph { flex: none; width: 460px; height: 280px; }
+  .mekong .tph { height: 300px; }
+  .ttxt { gap: 10px; }
+  .tname { margin: 0; font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 42px; }
+  .tbody { margin: 0; font-size: 18px; line-height: 26px; }
+  .tprice { margin: 0; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 34px; }
+  .tprice span { color: var(--mute); font-family: var(--mono); font-size: 12px; font-weight: 400; line-height: 16px; }
+  .river { height: 200px; }
+  .rv { position: absolute; left: 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; line-height: 16px; }
+  .rv .th { font-weight: 600; }
+  .rv.a { top: 0; } .rv.b { top: 176px; }
+  .rv.mk { left: auto; right: 0; top: 82px; color: #5d5a3e; font-family: var(--display); font-weight: 900; font-size: 30px; letter-spacing: 0.3em; line-height: 36px; }
+  .rv.mk .th { font-size: 24px; line-height: 30px; }
+
+  /* ch4 */
+  .ch4 { display: flex; align-items: flex-end; gap: 44px; }
+  .guide { margin: 0; flex: none; width: 340px; display: flex; flex-direction: column; gap: 10px; }
+  .gph { width: 100%; height: 430px; }
+  .guide figcaption { color: var(--mute); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; line-height: 16px; }
+  .gtxt { display: flex; flex-direction: column; gap: 22px; }
+  .gq { margin: 0; font-size: 36px; font-style: italic; line-height: 44px; }
+  .gbody { margin: 0; font-size: 18px; line-height: 27px; }
+
+  /* ch5 */
+  .ch5 { display: flex; flex-direction: column; gap: 28px; }
+  .h3x { margin: 0; font-family: var(--display); font-weight: 900; font-size: 80px; line-height: 72px; }
+  .cols { display: flex; gap: 28px; border-top: 2px solid var(--ink); padding-top: 20px; }
+  .cols > div { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; }
+  .cols h3 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 32px; }
+  .cols p { margin: 0; font-size: 16px; line-height: 23px; }
+
+  /* ch6 */
+  .ch6 { display: flex; flex-direction: column; gap: 28px; }
+  .rhead { display: flex; align-items: baseline; gap: 24px; }
+  .h4x { margin: 0; font-family: var(--display); font-weight: 900; font-size: 56px; line-height: 52px; }
+  .cards { display: flex; gap: 44px; }
+  .card { margin: 0; flex: 1 1 0; display: flex; flex-direction: column; gap: 12px; padding: 28px 30px 24px; background: var(--card); border: 1px solid #e2d6bc; box-shadow: #15120f24 0 8px 18px; rotate: var(--r); }
+  .card blockquote { margin: 0; font-size: 28px; font-style: italic; line-height: 35px; }
+  .card figcaption { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; line-height: 14px; }
+
+  /* ch7 */
+  .ch7 { display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; color: var(--paper); }
+  .fin { margin: 0; color: var(--gold); font-family: var(--mono); font-size: 13px; letter-spacing: 0.14em; line-height: 16px; }
+  .fin .th { font-size: 22px; font-weight: 600; line-height: 28px; }
+  .h7 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 120px; line-height: 104px; }
+  .f-lede { margin: 0; width: 560px; max-width: 100%; font-size: 21px; line-height: 30px; }
+  .fbtns { display: flex; gap: 12px; }
+
+  /* signs */
+  .sign { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; background: var(--ink); color: var(--paper); border: 2px solid var(--paper); width: auto; }
+  .sign.end { align-items: flex-end; }
+  .sign.big { gap: 2px; padding: 8px 12px; outline: 1px solid var(--ink); }
+  .sth { font-family: var(--thai); font-weight: 600; font-size: 14px; line-height: 18px; }
+  .sen { font-family: var(--display); font-weight: 800; font-size: 16px; letter-spacing: 0.04em; line-height: 16px; }
+  .skm { color: var(--gold); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; line-height: 12px; }
+  .big .sth { font-size: 17px; line-height: 22px; } .big .sen { font-size: 20px; line-height: 20px; } .big .skm { font-size: 10px; }
+  .shield { display: flex; align-items: center; gap: 14px; width: auto; }
+  .shield svg { flex: none; }
+  .slab { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; line-height: 16px; }
+  .note span { position: absolute; color: var(--red); font-family: 'Caveat', cursive; font-weight: 600; white-space: pre; transform-origin: 0 0; }
+  .note svg { position: absolute; left: 0; top: 0; }
+  .tape { height: auto; overflow: visible; }
+
+  /* ---------- tablet + phone: single column ---------- */
+  @media (max-width: 1099px) {
+    .hero { height: auto; min-height: min(88svh, 640px); padding: 20px 20px 0; }
+    .hero-copy { padding-bottom: 72px; gap: 18px; }
+    .logo { font-size: 22px; letter-spacing: 0.03em; }
+    .links { gap: 16px; }
+    .links a.book { padding: 10px 14px; }
+    .hide-s { display: none; }
+    .kicker { font-size: 11px; line-height: 16px; letter-spacing: 0.08em; }
+    .lede { font-size: 18px; line-height: 27px; }
+    .scroll { display: none; }
+    .torn { height: 28px; }
+
+    .ride-wrap { display: block; background: url(/ride-v2/grain.png) 50% / 320px 320px repeat, #ebdfc6; }
+    .stage { width: auto; height: auto; padding: 56px 20px 0 52px; display: flex; flex-direction: column; gap: 56px; max-width: 760px; margin-inline: auto; }
+    .road, .deco:not(.seal), .river { display: none; }
+    .mroad { display: block; position: absolute; left: 18px; top: 0; bottom: 0; width: 14px; background: repeating-linear-gradient(180deg, var(--paper) 0 10px, transparent 10px 22px) 50% 0 / 2px 100% no-repeat, #2b2621; border-inline: 3px solid #d4c4a5; }
+    .abs { position: static; width: auto; }
+    .seal { position: absolute; right: 16px; left: auto; top: -52px; width: 88px; height: 88px; }
+
+    .eyebrow { font-size: 12px; }
+    .idea { font-size: clamp(28px, 7.4vw, 44px); line-height: 1.16; width: auto; }
+    .stats { flex-wrap: wrap; gap: 28px 36px; }
+    .big { font-size: 52px; line-height: 48px; }
+    .h2 { font-size: clamp(52px, 14.5vw, 96px); line-height: 0.88; }
+    .sub, .sub2 { font-size: 19px; line-height: 27px; width: auto; }
+    .ch0 { gap: 28px; }
+    .ch1, .ch3 { gap: 28px; }
+    .machine { flex-direction: column; align-items: stretch; gap: 18px; }
+    .machine .print, .tph { width: 100%; height: 210px; }
+    .mname { font-size: 42px; line-height: 40px; }
+    .curves { font-size: clamp(64px, 18vw, 112px); line-height: 0.86; }
+    .mini { gap: 28px; }
+    .dtitle { font-size: clamp(34px, 9vw, 48px); line-height: 1; }
+    .dmeta { font-size: 11px; line-height: 15px; }
+    .dph { height: 200px; }
+    .price { padding: 24px 20px; }
+    .pbig { font-size: 52px; line-height: 50px; }
+    .trip { flex-direction: column; align-items: stretch; gap: 20px; }
+    .tname { font-size: 36px; line-height: 36px; }
+    .ch4 { flex-direction: column; align-items: stretch; gap: 28px; }
+    .guide { width: auto; }
+    .gph { height: 340px; }
+    .gq { font-size: clamp(24px, 6.2vw, 32px); line-height: 1.22; }
+    .h3x { font-size: clamp(36px, 10vw, 64px); line-height: 0.92; }
+    .cols { flex-direction: column; gap: 22px; }
+    .rhead { flex-direction: column; gap: 10px; align-items: flex-start; }
+    .h4x { font-size: 48px; line-height: 46px; }
+    .cards { flex-direction: column; gap: 28px; }
+    .card { padding: 22px 22px 20px; }
+    .card blockquote { font-size: 23px; line-height: 30px; }
+
+    /* finish: full-bleed dark block */
+    .ch7 { position: relative; inset: auto; z-index: 1; margin: 8px -20px 0 -52px; padding: 72px 20px 88px 52px; background: var(--ink); gap: 20px; }
+    .h7 { font-size: clamp(52px, 15.5vw, 112px); line-height: 0.88; }
+    .f-lede { font-size: 18px; line-height: 27px; }
+    .fbtns { flex-direction: column; width: 100%; max-width: 360px; }
+    .btn.lg { text-align: center; }
+    .fin .th { display: block; margin-bottom: 6px; }
+  }
+  @media (max-width: 420px) {
+    .logo { font-size: 20px; }
+    .stage { padding-left: 46px; }
+    .ch7 { margin-left: -46px; padding-left: 46px; }
+    .mroad { left: 14px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .machine, .trip { transition: transform 0.35s var(--ease); }
+    .machine:hover, .trip:hover { transform: translateY(-3px); }
+  }
 </style>
