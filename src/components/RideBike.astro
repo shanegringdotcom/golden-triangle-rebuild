@@ -5,7 +5,7 @@ const sprite = `<ellipse cx="20" cy="50" rx="13" ry="40" fill="rgba(21,18,15,0.1
 ---
 <svg class="ride-fx" viewBox="0 0 1440 8600" width="1440" height="8600" aria-hidden="true" data-ride-fx>
   <path class="ride-done" d={routeD} data-ride-path />
-  <g class="ride-bike" data-ride-bike transform="translate(1211.4 0) rotate(180)">
+  <g class="ride-bike" data-ride-bike transform="translate(1230.1 130) rotate(180)">
     <g transform="scale(1.45) translate(-20 -46)" set:html={sprite} />
   </g>
 </svg>
@@ -43,6 +43,8 @@ const sprite = `<ellipse cx="20" cy="50" rx="13" ry="40" fill="rgba(21,18,15,0.1
       return lens[lo] + (lens[hi] - lens[lo]) * t;
     };
 
+    // Start at the Chiang Mai km 0 marker, clear of the torn hero edge.
+    const START = lenForY(130);
     path.style.strokeDasharray = `${total} ${total}`;
     let cur = -1, target = 0, mcur = -1, mtarget = 0, raf = 0;
 
@@ -51,9 +53,9 @@ const sprite = `<ellipse cx="20" cy="50" rx="13" ry="40" fill="rgba(21,18,15,0.1
       const anchor = innerHeight * 0.55;
       if (getComputedStyle(fx).display !== 'none') {
         const scale = r.height / 8600 || 1;
-        target = lenForY((anchor - r.top) / scale);
+        target = Math.max(START, lenForY((anchor - r.top) / scale));
       } else {
-        mtarget = Math.min(Math.max(anchor - r.top - 35, 0), r.height - 70);
+        mtarget = Math.min(Math.max(anchor - r.top - 35, 40), r.height - 70);
       }
     };
     const draw = (l: number) => {
