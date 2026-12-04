@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import RouteMap from '../components/RouteMap.astro';
 import TripLine from '../components/TripLine.astro';
+import RoadStory from '../components/RoadStory.astro';
 import { CDN, images, stats, styles, promises, reviews, gallery, business, wa, baht, usd } from '../data/site';
 import { trips, bySlug, img } from '../data/trips';
 
@@ -24,6 +25,12 @@ const tourDays = loop.itinerary.map((d, i) => {
   const parts = d.title.split('→').map((x) => x.trim());
   return { ...d, from: parts[0], to: parts[parts.length - 1], via: parts.slice(1, -1), pics: dayPics[i] };
 });
+const clean = (v: string) => v.replace(/\s*\(.*?\)\s*/g, '').replace('Sri Sangwan Falls', 'Sri Sangwan Waterfall').trim();
+const roadDays = tourDays.map((d) => ({
+  day: d.day, from: d.from, to: d.to === 'Chiang Mai' ? 'Chiang Mai' : d.to, via: d.via.map(clean), km: d.km, time: d.time,
+  terrain: d.terrain, overnight: d.overnight, body: d.body,
+  main: img(P(d.pics[0]), 1400), mainAlt: d.pics[1], small: img(P(d.pics[2]), 800), smallAlt: d.pics[3],
+}));
 const ticker = ['Chiang Mai', 'Doi Inthanon', 'Pai', 'Mae Hong Son', 'Mae Salong', 'Golden Triangle', 'Mekong', 'Luang Prabang', 'Nan', 'Phu Chi Fa'];
 ---
 <Base
@@ -157,59 +164,17 @@ const ticker = ['Chiang Mai', 'Doi Inthanon', 'Pai', 'Mae Hong Son', 'Mae Salong
     </div>
   </section>
 
-  <!-- ITINERARY TOUR -->
-  <section class="section tour" id="loop">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="sec-no"><b>04</b> / Ride it day by day</p>
-        <h2 class="display sec-title">Five days on<br />the Mae Hong Son Loop</h2>
-        <p class="lede">Chiang Mai to Pai, the Myanmar border, Doi Inthanon and home. The map follows each day as you read.</p>
-      </header>
-      <div class="tour-grid">
-        <div class="tour-map">
-          <RouteMap routes={[{ slug: loop.slug, name: loop.name, waypoints: loop.waypoints }]} mode="single" theme="ink" height="100%" days={spans} id="tour-map" />
-        </div>
-        <ol class="tour-days">
-          <li class="tday tday-start" data-day="0" data-plx-ref>
-            <p class="mono tday-meta"><span class="tday-go">GO</span> Chiang Mai · hotel pick-up</p>
-            <h3 class="display tday-route">The loop</h3>
-            <ul class="tday-facts">
-              <li><b class="display">{loop.days}</b><span class="mono">days</span></li>
-              <li><b class="display">{loop.nights}</b><span class="mono">nights</span></li>
-              <li><b class="display">{loop.groupSize.replace(' riders', '')}</b><span class="mono">riders</span></li>
-            </ul>
-            <figure class="tday-hero plx-frame"><img class="plx-img" data-speed="-0.1" src={img(P(14), 1100)} alt="Riders at a mountain viewpoint on the Mae Hong Son Loop" loading="lazy" /></figure>
-          </li>
-          {tourDays.map((d) => (
-            <li class="tday" data-day={d.day} data-plx-ref>
-              <p class="mono tday-meta"><span class="tday-no">Day {String(d.day).padStart(2, '0')}</span> {d.km} km · {d.time}</p>
-              <h3 class="display tday-route">{d.from} <span class="lat">→</span> {d.to}</h3>
-              {d.via.length > 0 && (
-                <ol class="tday-via mono" aria-label="Stops on the way">
-                  {d.via.map((v) => <li>{v}</li>)}
-                </ol>
-              )}
-              <p class="tday-body">{d.body}</p>
-              <p class="mono tday-night">{d.terrain}<br />Overnight · {d.overnight}</p>
-              <div class="tday-pics">
-                <figure class="pic-a"><img data-speed="-0.06" src={img(P(d.pics[0]), 1000)} alt={d.pics[1]} loading="lazy" /></figure>
-                <figure class="pic-b" data-speed="0.16"><img src={img(P(d.pics[2]), 700)} alt={d.pics[3]} loading="lazy" /></figure>
-              </div>
-            </li>
-          ))}
-          <li class="tday tday-end" data-day="0">
-            <p class="mono tday-meta"><span class="tday-go">END</span> Back in Chiang Mai</p>
-            <p class="tday-price">{loop.priceThb ? <><b class="display">฿{baht(loop.priceThb)}</b> <span class="mono">≈ ${usd(loop.priceThb)} {loop.priceUnit}</span></> : null}</p>
-            <p class="tday-body">Bike, fuel, guide, support truck, four hotels and every meal on the road.</p>
-            <div class="hero-btns">
-              <a class="btn red" href={`/trips/${loop.slug}/`}>See the full trip <span class="arr">→</span></a>
-              <a class="btn ghost" href="/book/">Plan this ride</a>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </div>
-  </section>
+  <!-- ITINERARY: one road, ridden on scroll -->
+  <RoadStory
+    days={roadDays}
+    startImg={img(P(14), 1400)}
+    startAlt="Riders at a mountain viewpoint on the Mae Hong Son Loop"
+    facts={[{ n: String(loop.days), l: 'days' }, { n: String(loop.nights), l: 'nights' }, { n: loop.groupSize.replace(' riders', ''), l: 'riders' }]}
+    price={loop.priceThb ? baht(loop.priceThb) : undefined}
+    priceUsd={loop.priceThb ? usd(loop.priceThb) : undefined}
+    priceUnit={loop.priceUnit}
+    tripHref={`/trips/${loop.slug}/`}
+  />
 
   <!-- FOUNDER -->
   <section class="section founder dark" data-plx-ref>
@@ -292,82 +257,10 @@ const ticker = ['Chiang Mai', 'Doi Inthanon', 'Pai', 'Mae Hong Son', 'Mae Salong
     a.addEventListener('blur', () => go(null));
   });
 
-  // itinerary tour: the bike on the sticky map rides the day being read
-  const tour = document.getElementById('tour-map');
-  const days = Array.from(document.querySelectorAll<HTMLElement>('.tday[data-day]'));
-  let last = '';
-  let queued = false;
-  const head = document.querySelector<HTMLElement>('[data-head]');
-  const grid = document.querySelector<HTMLElement>('.tour-grid');
-  const update = () => {
-    queued = false;
-    if (!tour || !days.length) return;
-    if (head && grid) {
-      const g = grid.getBoundingClientRect();
-      head.classList.toggle('tour-hide', innerWidth < 1000 && g.top < 0 && g.bottom > innerHeight * 0.5);
-    }
-    const mid = innerHeight * 0.55;
-    let el = days[0];
-    for (const c of days) if (c.getBoundingClientRect().top <= mid) el = c;
-    const r = el.getBoundingClientRect();
-    const end = el.classList.contains('tday-end');
-    const day = end ? days.length - 2 : Number(el.dataset.day || 0);
-    const t = end ? 1 : Math.max(0, Math.min(1, (mid - r.top) / Math.max(1, r.height)));
-    days.forEach((c) => c.classList.toggle('on', c === el));
-    const key = day + ':' + t.toFixed(3);
-    if (key === last) return;
-    last = key;
-    tour.dataset.day = String(day);
-    tour.dataset.t = String(t);
-    tour.dispatchEvent(new CustomEvent('route:ride', { detail: { day, t } }));
-  };
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', queue);
-  update();
 </script>
 
 <style>
-  .tour { padding-bottom: clamp(40px, 6vw, 100px); }
-  .tour-grid { display: grid; gap: 0; margin-top: clamp(32px, 5vw, 72px); }
-  .tour-map { position: sticky; top: 0; z-index: 4; height: 44svh; margin: 0 calc(-1 * var(--gutter)); border-bottom: 3px solid var(--gold); }
-  .tour-map :global(.routemap) { min-height: 0; height: 100%; }
   :global(.site-head.tour-hide) { transform: translateY(-100%); }
-  @media (max-width: 999px) { .tour-map :global(.rm-note) { display: none; } }
-  .tour-days { list-style: none; margin: 0; padding: 0; counter-reset: none; }
-  .tday { padding: clamp(40px, 6vw, 72px) 0; border-bottom: 1px solid var(--rule); min-width: 0; transition: opacity 0.4s var(--ease); }
-  .tday-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
-  .tday-no, .tday-go { background: var(--ink); color: var(--paper); padding: 5px 8px 4px; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
-  .tday-go { background: var(--laterite); }
-  .tday.on .tday-no { background: var(--gold); color: var(--ink); }
-  .tday-route { font-size: clamp(2.2rem, 4.4vw, 4.2rem); line-height: 0.98; margin: 0 0 18px; overflow-wrap: anywhere; }
-  .tday-via { list-style: none; padding: 0; margin: 0 0 20px; display: flex; flex-wrap: wrap; gap: 6px 0; font-size: 0.74rem; }
-  .tday-via li { display: inline-flex; align-items: center; }
-  .tday-via li::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--laterite); border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--laterite); margin-right: 7px; flex: none; }
-  .tday-via li + li::before { margin-left: 0; }
-  .tday-via li:not(:last-child)::after { content: ''; width: 22px; height: 0; border-top: 2px dotted var(--laterite); margin: 0 8px; }
-  .tday-body { font-size: 1.08rem; max-width: 52ch; margin: 0 0 14px; }
-  .tday-night { font-size: 0.7rem; opacity: 0.75; margin: 0 0 28px; }
-  .tday-pics { position: relative; padding-bottom: 18%; }
-  .tday-pics figure { margin: 0; overflow: hidden; }
-  .pic-a { width: 82%; aspect-ratio: 4 / 3; }
-  .pic-a img { width: 100%; height: 118%; margin-top: -9%; object-fit: cover; }
-  .pic-b { position: absolute; right: 0; bottom: 0; width: 44%; aspect-ratio: 4 / 5; border: 6px solid var(--paper); box-shadow: 0 18px 40px rgba(21,18,15,.28); }
-  .pic-b img { width: 100%; height: 100%; object-fit: cover; }
-  .tday-facts { list-style: none; padding: 0; margin: 0 0 28px; display: flex; flex-wrap: wrap; gap: 28px; }
-  .tday-facts li { display: grid; }
-  .tday-facts b { font-size: clamp(2.8rem, 5vw, 4.4rem); line-height: 0.9; color: var(--laterite); white-space: nowrap; }
-  .tday-hero { margin: 0; aspect-ratio: 16 / 10; overflow: hidden; }
-  .tday-hero img { width: 100%; height: 120%; object-fit: cover; margin-top: -10%; }
-  .tday-price b { font-size: clamp(2.6rem, 5vw, 4.4rem); }
-  .tday-end { border-bottom: 0; }
-  @media (min-width: 1000px) {
-    .tour-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(40px, 5vw, 80px); align-items: start; }
-    .tour-map { order: 2; top: 88px; height: calc(100svh - 120px); margin: 0; border: 0; box-shadow: 0 24px 60px rgba(21,18,15,.25); }
-    .tday { min-height: 86svh; display: flex; flex-direction: column; justify-content: center; opacity: 0.42; }
-    .tday.on { opacity: 1; }
-  }
-  @media (prefers-reduced-motion: reduce) { .tday { opacity: 1 !important; } }
   .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; color: var(--paper); background: var(--ink); }
   .hero-img { position: absolute; inset: -14% 0 -14%; }
   .hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }

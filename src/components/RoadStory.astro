@@ -1,0 +1,392 @@
+---
+// The Mae Hong Son Loop told as one road. The section pins to the screen and
+// scrolling drives the camera along a single winding road; a motorcycle rides
+// it, and each day's scene comes up as the bike reaches that night's town.
+// Without JS, or with reduced motion, it falls back to a plain list of days.
+export interface RoadDay {
+  day: number;
+  from: string;
+  to: string;
+  via: string[];
+  km: number;
+  time: string;
+  terrain: string;
+  overnight: string;
+  body: string;
+  main: string;
+  mainAlt: string;
+  small: string;
+  smallAlt: string;
+}
+interface Props {
+  days: RoadDay[];
+  startImg: string;
+  startAlt: string;
+  facts: { n: string; l: string }[];
+  price?: string;
+  priceUsd?: string;
+  priceUnit?: string;
+  tripHref: string;
+}
+const { days, startImg, startAlt, facts, price, priceUsd, priceUnit, tripHref } = Astro.props;
+const towns = [days[0].from, ...days.map((d) => d.to)];
+let run = 0;
+const cum = days.map((d) => (run += d.km));
+const roadData = { towns, via: days.map((d) => d.via), cum };
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section class="road" id="loop" data-road style={`--seg:${days.length + 1}`}>
+  <div class="road-stage">
+    <div class="road-hills" aria-hidden="true">
+      <svg class="hill hill-far" data-f="0.25"></svg>
+      <svg class="hill hill-near" data-f="0.55"></svg>
+    </div>
+
+    <ol class="road-scenes">
+      <li class="scene scene-start" data-k="0">
+        <div class="sc-text">
+          <p class="sec-no"><b>04</b> / Ride it day by day</p>
+          <h2 class="display sc-title">Five days on<br />the Mae Hong Son Loop</h2>
+          <p class="sc-body">Chiang Mai to Pai, the Myanmar border, Doi Inthanon and home. Scroll, and ride it.</p>
+          <ul class="sc-facts">
+            {facts.map((f) => <li><b class="display">{f.n}</b><span class="mono">{f.l}</span></li>)}
+          </ul>
+          <p class="mono sc-cue"><span>Scroll to ride</span><i aria-hidden="true">→</i></p>
+        </div>
+        <div class="sc-pics">
+          <figure class="pic-main"><img src={startImg} alt={startAlt} /></figure>
+        </div>
+      </li>
+      {days.map((d, i) => (
+        <li class="scene" data-k={i + 1}>
+          <div class="sc-text">
+            <p class="mono sc-meta"><span class="sc-day">Day {pad(d.day)}</span> {d.km} km · {d.time}</p>
+            <h3 class="display sc-title">{d.from} <span class="lat">→</span> {d.to}</h3>
+            {d.via.length > 0 && (
+              <ol class="sc-via mono" aria-label="Stops on the way">
+                {d.via.map((v) => <li>{v}</li>)}
+              </ol>
+            )}
+            <p class="sc-body">{d.body}</p>
+            <p class="mono sc-night">{d.terrain}<br />Overnight · {d.overnight}</p>
+          </div>
+          <div class="sc-pics">
+            <figure class="pic-main"><img src={d.main} alt={d.mainAlt} loading={i < 1 ? 'eager' : 'lazy'} decoding="async" /></figure>
+            <figure class="pic-small"><img src={d.small} alt={d.smallAlt} loading="lazy" decoding="async" /></figure>
+          </div>
+        </li>
+      ))}
+      <li class="scene scene-end" data-k={days.length + 1}>
+        <div class="sc-end">
+          <p class="mono sc-meta"><span class="sc-day end">Finish</span> {cum[cum.length - 1]} km · {days.length} days</p>
+          <h3 class="display sc-title">Back in Chiang Mai</h3>
+          {price && <p class="sc-price"><b class="display">฿{price}</b> <span class="mono">≈ ${priceUsd} {priceUnit}</span></p>}
+          <p class="sc-body">Bike, fuel, guide, support truck, four hotels and every meal on the road.</p>
+          <div class="sc-btns">
+            <a class="btn red" href={tripHref}>See the full trip <span class="arr">→</span></a>
+            <a class="btn ghost" href="/book/">Plan this ride</a>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="road-band" aria-hidden="true">
+      <svg class="road-svg"></svg>
+      <div class="road-bike">
+        <svg viewBox="0 0 132 92" width="132" height="92">
+          <path d="M14 63 Q20 50 37 52" fill="none" stroke="#b8431c" stroke-width="4.5" stroke-linecap="round" />
+          <g class="wheel" data-c="30 71">
+            <circle cx="30" cy="71" r="15" fill="none" stroke="#15120f" stroke-width="5.5" />
+            <circle cx="30" cy="71" r="9.5" fill="none" stroke="#d9a43d" stroke-width="1.6" />
+            <path d="M30 61.5V80.5M21.8 66.2L38.2 75.8M21.8 75.8L38.2 66.2" stroke="#d9a43d" stroke-width="1.2" />
+            <circle cx="30" cy="71" r="2.6" fill="#15120f" />
+          </g>
+          <g class="wheel" data-c="104 71">
+            <circle cx="104" cy="71" r="15" fill="none" stroke="#15120f" stroke-width="5.5" />
+            <circle cx="104" cy="71" r="9.5" fill="none" stroke="#d9a43d" stroke-width="1.6" />
+            <path d="M104 61.5V80.5M95.8 66.2L112.2 75.8M95.8 75.8L112.2 66.2" stroke="#d9a43d" stroke-width="1.2" />
+            <circle cx="104" cy="71" r="2.6" fill="#15120f" />
+          </g>
+          <path d="M30 71L60 63" stroke="#15120f" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M104 71L91 37" stroke="#6b655d" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M57 70L20 61" stroke="#c9b993" stroke-width="5" stroke-linecap="round" />
+          <rect x="52" y="55" width="23" height="15" rx="3" fill="#3a332b" />
+          <path d="M46 52Q58 39 78 41L93 39L95 47L74 56L50 57Z" fill="#b8431c" />
+          <path d="M33 50Q44 43 58 45L56 52L35 54Z" fill="#15120f" />
+          <circle cx="96" cy="42" r="4.2" fill="#d9a43d" />
+          <path d="M91 36L84 27" stroke="#15120f" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M50 45L68 50L64 64L71 65" fill="none" stroke="#15120f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M49 45L65 24" stroke="#29331f" stroke-width="11.5" stroke-linecap="round" />
+          <path d="M64 27L75 31L84 28" fill="none" stroke="#29331f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="69" cy="14" r="9.5" fill="#d9a43d" />
+          <path d="M71 9.5h6.5a3 3 0 0 1 0 8H71Z" fill="#15120f" />
+        </svg>
+      </div>
+    </div>
+
+    <nav class="road-prog" aria-label="Jump to a day">
+      <button type="button" data-go="0">Start</button>
+      {days.map((d) => <button type="button" data-go={d.day}>D{d.day}</button>)}
+      <button type="button" data-go={days.length + 1}>End</button>
+    </nav>
+  </div>
+  <script type="application/json" data-road-data set:html={JSON.stringify(roadData)}></script>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-road]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (root && !still) {
+    root.classList.add('road-on');
+    const stage = root.querySelector<HTMLElement>('.road-stage')!;
+    const band = root.querySelector<HTMLElement>('.road-band')!;
+    const svg = root.querySelector<SVGSVGElement>('.road-svg')!;
+    const bike = root.querySelector<HTMLElement>('.road-bike')!;
+    const wheels = Array.from(bike.querySelectorAll<SVGGElement>('.wheel'));
+    const strip = root.querySelector<HTMLElement>('.road-scenes')!;
+    const scenes = Array.from(root.querySelectorAll<HTMLElement>('.scene'));
+    const hills = Array.from(root.querySelectorAll<SVGSVGElement>('.hill'));
+    const prog = Array.from(root.querySelectorAll<HTMLButtonElement>('.road-prog button'));
+    const head = document.querySelector<HTMLElement>('[data-head]');
+    const data = JSON.parse(root.querySelector('[data-road-data]')!.textContent || '{}') as { towns: string[]; via: string[][]; cum: number[] };
+    const N = scenes.length;
+    const SEG = N - 1;
+    const BX = 0.5;
+    const skies = ['#eee5d4', '#ece0c5', '#e4e2cc', '#dddcc8', '#e9d6b6', '#efcf9a', '#e8bb8d'];
+    let W = 0, H = 0, BH = 0, narrow = false;
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+    const roadY = (x: number) => BH * 0.56 + BH * 0.16 * Math.sin(x / (W * 0.37)) + BH * 0.07 * Math.sin(x / (W * 0.13) + 1.3);
+    const roadDY = (x: number) => (BH * 0.16 * Math.cos(x / (W * 0.37))) / (W * 0.37) + (BH * 0.07 * Math.cos(x / (W * 0.13) + 1.3)) / (W * 0.13);
+    const ridge = (x: number, h: number, s: number) => h * (0.55 + 0.22 * Math.sin(x / (173 * s)) + 0.14 * Math.sin(x / (71 * s) + 2) + 0.09 * Math.abs(Math.sin(x / (29 * s) + 1)));
+
+    function build() {
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      BH = band.clientHeight;
+      narrow = W < 760;
+      const worldW = N * W;
+      // road
+      let d = '';
+      for (let x = -40; x <= worldW + 40; x += 6) d += (d ? 'L' : 'M') + x.toFixed(1) + ',' + roadY(x).toFixed(1);
+      const rw = narrow ? 18 : 28;
+      let marks = '';
+      const xs = data.towns.map((_, k) => (k + BX) * W);
+      data.towns.forEach((t, k) => {
+        const x = xs[k], y = roadY(x);
+        const night = k === 0 ? 'Pick-up' : k === data.towns.length - 1 ? 'Home · km ' + data.cum[k - 1] : 'Night ' + k + ' · km ' + data.cum[k - 1];
+        marks += `<g class="town"><line x1="${x}" y1="${y}" x2="${x}" y2="${y - (narrow ? 44 : 64)}"/><circle cx="${x}" cy="${y}" r="${narrow ? 6 : 8}"/>`
+          + `<text class="town-n" x="${x}" y="${y - (narrow ? 52 : 74)}">${esc(t.toUpperCase())}</text>`
+          + `<text class="town-k" x="${x}" y="${y + (narrow ? 26 : 36)}">${esc(night)}</text></g>`;
+      });
+      data.via.forEach((list, i) => {
+        const a = xs[i], b = xs[i + 1];
+        list.forEach((v, j) => {
+          const x = a + ((b - a) * (j + 1)) / (list.length + 1), y = roadY(x);
+          const up = narrow ? j % 2 === 0 : true;
+          marks += `<g class="via"><circle cx="${x}" cy="${y}" r="${narrow ? 3.5 : 5}"/>`
+            + `<text x="${x}" y="${up ? y - (narrow ? 16 : 22) : y + (narrow ? 24 : 30)}">${esc(v)}</text></g>`;
+        });
+      });
+      const fx = (N - 1 + BX) * W, fy = roadY(fx);
+      marks += `<g class="finish"><line x1="${fx}" y1="${fy}" x2="${fx}" y2="${fy - 70}"/>`
+        + `<path d="M${fx} ${fy - 70}h26v8h-26zM${fx} ${fy - 62}h26v8h-26z" />`
+        + `<rect x="${fx}" y="${fy - 70}" width="6.5" height="8"/><rect x="${fx + 13}" y="${fy - 70}" width="6.5" height="8"/><rect x="${fx + 6.5}" y="${fy - 62}" width="6.5" height="8"/><rect x="${fx + 19.5}" y="${fy - 62}" width="6.5" height="8"/></g>`;
+      svg.setAttribute('width', String(worldW));
+      svg.setAttribute('height', String(BH));
+      svg.setAttribute('viewBox', `0 0 ${worldW} ${BH}`);
+      svg.innerHTML =
+        `<defs><clipPath id="ridden"><rect class="ridden-r" x="-60" y="0" width="0" height="${BH}"/></clipPath></defs>`
+        + `<path class="r-shoulder" d="${d}" stroke-width="${rw + 10}"/>`
+        + `<path class="r-asphalt" d="${d}" stroke-width="${rw}"/>`
+        + `<path class="r-dash" d="${d}"/>`
+        + `<path class="r-ridden" d="${d}" clip-path="url(#ridden)"/>`
+        + marks;
+      // hills
+      hills.forEach((h) => {
+        const f = Number(h.dataset.f), hw = W + SEG * W * f, hh = h.clientHeight, far = h.classList.contains('hill-far');
+        let p = `M0,${hh}`;
+        for (let x = 0; x <= hw; x += 8) p += `L${x},${(hh - ridge(x + (far ? 900 : 0), hh * (far ? 0.9 : 0.62), far ? 1.6 : 1)).toFixed(1)}`;
+        p += `L${hw},${hh}Z`;
+        h.setAttribute('width', String(hw));
+        h.setAttribute('viewBox', `0 0 ${hw} ${hh}`);
+        h.innerHTML = `<path d="${p}"/>`;
+      });
+      last = -1;
+      frame();
+    }
+
+    const ease = (s: number) => {
+      const t = Math.max(0, Math.min(1, (s - 0.12) / 0.76));
+      return t * t * (3 - 2 * t);
+    };
+    const mix = (a: string, b: string, t: number) => {
+      const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+      const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+      return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',')})`;
+    };
+
+    let last = -1;
+    let queued = false;
+    const ridden = () => svg.querySelector<SVGRectElement>('.ridden-r');
+    function frame() {
+      queued = false;
+      const r = root!.getBoundingClientRect();
+      const span = Math.max(1, r.height - H);
+      const p = Math.max(0, Math.min(1, -r.top / span));
+      const u = p * SEG;
+      const k = Math.min(SEG - 1, Math.floor(u));
+      const cam = (k + ease(u - k)) * W;
+      if (head) head.classList.toggle('tour-hide', r.top <= 1 && r.bottom >= H - 1);
+      if (Math.abs(cam - last) < 0.25) return;
+      last = cam;
+      const tf = `translate3d(${-cam}px,0,0)`;
+      strip.style.transform = tf;
+      svg.style.transform = tf;
+      hills.forEach((h) => (h.style.transform = `translate3d(${-cam * Number(h.dataset.f)}px,0,0)`));
+      const bx = cam + BX * W;
+      ridden()?.setAttribute('width', String(bx + 60));
+      const y = roadY(bx);
+      const ang = (Math.atan(roadDY(bx)) * 180) / Math.PI;
+      bike.style.transform = `translate3d(${BX * W}px,${y}px,0) rotate(${ang.toFixed(2)}deg)`;
+      const spin = ((bx / 15) * 180) / Math.PI;
+      wheels.forEach((w) => w.setAttribute('transform', `rotate(${spin.toFixed(1)} ${w.dataset.c})`));
+      scenes.forEach((s, i) => {
+        const dd = (i * W - cam) / W;
+        const a = Math.abs(dd);
+        s.style.opacity = String(Math.max(0, 1 - Math.max(0, a - 0.08) * 1.5));
+        const m = s.querySelector<HTMLElement>('.pic-main img');
+        const sm = s.querySelector<HTMLElement>('.pic-small');
+        if (m) m.style.transform = `translate3d(${(dd * W * 0.07).toFixed(1)}px,0,0)`;
+        if (sm) sm.style.transform = `translate3d(${(dd * W * 0.22).toFixed(1)}px,0,0)`;
+      });
+      const sk = Math.min(skies.length - 2, Math.floor(cam / W));
+      stage.style.backgroundColor = mix(skies[sk], skies[sk + 1], Math.min(1, cam / W - sk));
+      const near = Math.round(cam / W);
+      prog.forEach((b, i) => b.classList.toggle('on', i === near));
+    }
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+    prog.forEach((b) => b.addEventListener('click', () => {
+      const r = root!.getBoundingClientRect();
+      const top = scrollY + r.top + (Number(b.dataset.go) / SEG) * (r.height - H);
+      scrollTo({ top, behavior: 'smooth' });
+    }));
+    let rt = 0;
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(build, 120); });
+    build();
+    document.fonts?.ready.then(build);
+  }
+</script>
+
+<style>
+  /* Fallback: a plain list of days (no JS, or reduced motion). */
+  .road { position: relative; background: var(--paper); }
+  .road-stage { position: relative; }
+  .road-hills, .road-band, .road-prog { display: none; }
+  .road-scenes { list-style: none; margin: 0; padding: 0; }
+  .scene { display: grid; gap: 28px; padding: clamp(48px, 7vw, 96px) var(--gutter); max-width: var(--max); margin: 0 auto; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 900px) { .scene { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); align-items: center; gap: 56px; } }
+  .sc-pics { position: relative; min-width: 0; }
+  .sc-pics figure { margin: 0; overflow: hidden; }
+  .pic-main { aspect-ratio: 4 / 3; }
+  .pic-main img, .pic-small img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic-small { display: none; }
+  .sc-text, .sc-end { min-width: 0; }
+  .sc-title { font-size: clamp(2.2rem, 4.6vw, 4.6rem); line-height: 0.96; margin: 10px 0 18px; overflow-wrap: anywhere; }
+  .scene-start .sc-title { font-size: clamp(2.6rem, 5.6vw, 5.6rem); }
+  .sc-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; }
+  .sc-day { background: var(--ink); color: var(--paper); padding: 5px 8px 4px; }
+  .sc-day.end { background: var(--laterite); }
+  .sc-body { font-size: 1.08rem; max-width: 46ch; margin: 0 0 14px; }
+  .sc-night { font-size: 0.7rem; opacity: 0.75; margin: 0; }
+  .sc-via { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px 0; font-size: 0.72rem; }
+  .sc-via li { display: inline-flex; align-items: center; }
+  .sc-via li::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--laterite); margin-right: 7px; flex: none; }
+  .sc-via li:not(:last-child)::after { content: ''; width: 20px; border-top: 2px dotted var(--laterite); margin: 0 8px; }
+  .sc-facts { list-style: none; padding: 0; margin: 8px 0 22px; display: flex; flex-wrap: wrap; gap: 28px; }
+  .sc-facts li { display: grid; }
+  .sc-facts b { font-size: clamp(2.6rem, 5vw, 4.2rem); line-height: 0.9; color: var(--laterite); white-space: nowrap; }
+  .sc-cue { display: none; }
+  .sc-price { margin: 0 0 12px; }
+  .sc-price b { font-size: clamp(2.6rem, 5vw, 4.4rem); }
+  .sc-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .lat { color: var(--laterite); }
+
+  /* Pinned, scroll-driven road. */
+  .road.road-on { height: calc((var(--seg) * 118 + 100) * 1svh); }
+  .road-on .road-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--paper); }
+  .road-on .road-hills { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; }
+  .road-on .hill { position: absolute; left: 0; bottom: 0; height: 100%; will-change: transform; }
+  .road-on .hill-far :global(path) { fill: var(--moss); opacity: 0.13; }
+  .road-on .hill-near { height: 78%; }
+  .road-on .hill-near :global(path) { fill: var(--moss); opacity: 0.24; }
+
+  .road-on .road-scenes { position: absolute; left: 0; top: 0; bottom: var(--road-h); width: 100%; will-change: transform; }
+  .road-on .scene { position: absolute; top: 0; bottom: 0; width: 100%; max-width: none; margin: 0; border: 0; padding: clamp(64px, 11svh, 120px) var(--gutter) clamp(8px, 2svh, 24px); align-content: center; }
+  .road-on .scene[data-k='0'] { left: 0; } .road-on .scene[data-k='1'] { left: 100%; } .road-on .scene[data-k='2'] { left: 200%; }
+  .road-on .scene[data-k='3'] { left: 300%; } .road-on .scene[data-k='4'] { left: 400%; } .road-on .scene[data-k='5'] { left: 500%; }
+  .road-on .scene[data-k='6'] { left: 600%; } .road-on .scene[data-k='7'] { left: 700%; }
+  .road-on .sc-pics { height: 100%; }
+  .road-on .pic-main { position: absolute; inset: 0 0 0 9%; aspect-ratio: auto; box-shadow: 0 24px 60px rgba(21, 18, 15, 0.22); }
+  .road-on .pic-main img { width: 118%; max-width: none; margin-left: -9%; will-change: transform; }
+  .road-on .pic-small { display: block; position: absolute; left: 0; bottom: -4%; width: 34%; aspect-ratio: 4 / 5; border: 6px solid var(--paper); box-shadow: 0 18px 40px rgba(21, 18, 15, 0.3); will-change: transform; }
+  .road-on .scene-start .pic-main { inset: 0; }
+  .road-on .sc-cue { display: inline-flex; gap: 10px; align-items: center; color: var(--laterite); margin: 0; }
+  .road-on .sc-cue i { font-style: normal; animation: nudge 1.6s var(--ease) infinite; }
+  @keyframes nudge { 50% { transform: translateX(8px); } }
+  .road-on .scene-end { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .road-on .sc-end { background: var(--ink); color: var(--paper); padding: clamp(24px, 4vw, 48px); max-width: 640px; box-shadow: 0 24px 60px rgba(21, 18, 15, 0.3); }
+  .road-on .sc-end .btn.ghost { color: var(--paper); border-color: var(--rule-light); }
+  .road-on .sc-end .sc-price .mono { color: var(--gold); }
+
+  .road-on { --road-h: 34%; }
+  .road-on .road-band { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: var(--road-h); }
+  .road-svg { position: absolute; left: 0; top: 0; overflow: visible; will-change: transform; }
+  .road-svg :global(.r-shoulder) { fill: none; stroke: var(--paper-3); stroke-linecap: round; }
+  .road-svg :global(.r-asphalt) { fill: none; stroke: #2b2621; stroke-linecap: round; }
+  .road-svg :global(.r-dash) { fill: none; stroke: var(--paper); stroke-width: 2; stroke-dasharray: 14 14; opacity: 0.8; }
+  .road-svg :global(.r-ridden) { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linecap: round; }
+  .road-svg :global(.town line) { stroke: var(--ink); stroke-width: 2; }
+  .road-svg :global(.town circle) { fill: var(--laterite); stroke: var(--paper); stroke-width: 3; }
+  .road-svg :global(text) { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; text-anchor: middle; }
+  .road-svg :global(.town-n) { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: 0.02em; fill: var(--ink); }
+  .road-svg :global(.town-k) { font-family: var(--mono); font-size: 12px; fill: var(--laterite); }
+  .road-svg :global(.via circle) { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+  .road-svg :global(.via text) { font-family: var(--mono); font-size: 12.5px; fill: var(--ink); }
+  .road-svg :global(.finish line) { stroke: var(--ink); stroke-width: 2.5; }
+  .road-svg :global(.finish path) { fill: var(--paper); }
+  .road-svg :global(.finish rect) { fill: var(--ink); }
+
+  .road-bike { position: absolute; left: 0; top: 0; width: clamp(92px, 9vw, 136px); margin-left: calc(clamp(92px, 9vw, 136px) * -0.51); margin-top: calc(clamp(92px, 9vw, 136px) * -0.67); transform-origin: 51% 96%; will-change: transform; filter: drop-shadow(0 6px 4px rgba(21, 18, 15, 0.25)); }
+  .road-bike svg { width: 100%; height: auto; display: block; }
+
+  .road-on .road-prog { display: flex; position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); gap: 2px; background: rgba(21, 18, 15, 0.88); padding: 4px; z-index: 5; max-width: calc(100% - 32px); }
+  .road-prog button { font: 500 0.7rem/1 var(--mono); letter-spacing: 0.06em; color: var(--paper); background: transparent; border: 0; padding: 9px 10px; cursor: pointer; white-space: nowrap; }
+  .road-prog button.on { background: var(--gold); color: var(--ink); }
+  .road-prog button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  @media (min-width: 900px) {
+    .road-on .scene { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(36px, 5vw, 80px); align-items: stretch; }
+    .road-on .sc-text { align-self: center; }
+  }
+  @media (max-width: 899px) {
+    .road-on { --road-h: 25%; }
+    .road-on .scene { grid-template-rows: minmax(0, 0.9fr) auto; gap: 14px; padding-top: 62px; align-content: stretch; }
+    .road-on .scene-end { grid-template-rows: auto; align-content: center; }
+    .road-on .sc-pics { order: -1; height: auto; min-height: 120px; }
+    .road-on .pic-main { inset: 0; }
+    .road-on .pic-small { display: none; }
+    .road-on .sc-title { font-size: clamp(1.8rem, min(8vw, 4.6svh), 3rem); margin: 6px 0 10px; }
+    .road-on .scene-start .sc-title { font-size: clamp(2rem, min(9vw, 5svh), 3.2rem); }
+    .road-on .sc-body { font-size: clamp(0.88rem, 2.05svh, 1.02rem); line-height: 1.4; margin-bottom: 8px; }
+    .road-on .sc-via { display: none; }
+    .road-on .sc-facts { margin: 0 0 10px; gap: 22px; }
+    .road-on .sc-facts b { font-size: clamp(2rem, 5svh, 3rem); }
+    .road-on .sc-night { font-size: 0.64rem; }
+    .road-svg :global(.town-n) { font-size: 19px; }
+    .road-svg :global(.town-k) { font-size: 10.5px; }
+    .road-svg :global(.via text) { font-size: 10.5px; }
+    .road-prog button { padding: 8px 7px; font-size: 0.64rem; }
+  }
+</style>
